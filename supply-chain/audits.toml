@@ -52,12 +52,12 @@ criteria = "safe-to-deploy"
 version = "0.58.6"
 
 [[audits.jsonschema-regex]]
-who = "Sebastien Rousseau <sebastian.rousseau@gmail.com>"
+who = "Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
 criteria = "safe-to-deploy"
 delta = "0.48.5 -> 0.49.2"
 
 [[audits.jsonschema-regex]]
-who = "Sebastien Rousseau <sebastian.rousseau@gmail.com>"
+who = "Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
 criteria = "safe-to-deploy"
 delta = "0.58.6 -> 0.60.2"
 notes = "Reviewed the packaged source delta: regex implementation and dependencies are unchanged; only package version metadata changes. Publisher remains Dmitry Dygalo (crates.io user 82692). Schema hardening regressions pass with jsonschema 0.60.2."
@@ -74,7 +74,7 @@ criteria = "safe-to-deploy"
 version = "0.58.6"
 
 [[audits.jsonschema-value]]
-who = "Sebastien Rousseau <sebastian.rousseau@gmail.com>"
+who = "Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
 criteria = "safe-to-deploy"
 delta = "0.58.6 -> 0.60.2"
 notes = "Reviewed the four changed Rust files: numeric digit budgets and decimal fallbacks, removal of panics when serde_json features are unified, and order-independent object equality. No new unsafe code or IO in the delta. Optional Ruby/Python bindings are unchanged. The serde_json validation path passes schema hardening tests; publisher remains Dmitry Dygalo (crates.io user 82692)."
@@ -91,7 +91,7 @@ criteria = "safe-to-deploy"
 version = "0.3.0"
 
 [[audits.num-cmp]]
-who = "Sebastien Rousseau <sebastian.rousseau@gmail.com>"
+who = "Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
 criteria = "safe-to-deploy"
 version = "0.1.0"
 notes = "Reviewed: 697 lines src + 478 lines tests, zero unsafe blocks, no extern, no FFI. Pure trait-impl mathematical comparison crate (i32 vs u32 etc). Used by jsonschema for cross-type numeric bounds checking. No filesystem/network/process side effects."
@@ -117,7 +117,7 @@ criteria = "safe-to-run"
 version = "1.1.0"
 
 [[audits.serde]]
-who = "Sebastien Rousseau <sebastian.rousseau@gmail.com>"
+who = "Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
 criteria = "safe-to-deploy"
 delta = "1.0.228 -> 1.0.229"
 
@@ -133,12 +133,12 @@ delta = "2.0.0 -> 2.1.1"
 notes = "Used only by the unpublished noyalib-compare benchmark crate. Scanned the 68-file packaged delta: no build script, no new unsafe code, no new network or process access; file access is the existing figment provider path, refactored. One dependency range widens to <0.29. Not a line-by-line review; safe-to-run only."
 
 [[audits.serde_core]]
-who = "Sebastien Rousseau <sebastian.rousseau@gmail.com>"
+who = "Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
 criteria = "safe-to-deploy"
 delta = "1.0.228 -> 1.0.229"
 
 [[audits.serde_derive]]
-who = "Sebastien Rousseau <sebastian.rousseau@gmail.com>"
+who = "Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
 criteria = "safe-to-deploy"
 delta = "1.0.228 -> 1.0.229"
 
@@ -154,12 +154,12 @@ delta = "1.16.4 -> 1.16.5"
 notes = "The packaged delta only rewraps comments in src/lib.rs and the README and bumps the version; no code changes. Published by a new account (alejandro-vaz), so the code delta was read in full."
 
 [[audits.strum]]
-who = "Sebastien Rousseau <sebastian.rousseau@gmail.com>"
+who = "Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
 criteria = "safe-to-deploy"
 delta = "0.27.2 -> 0.28.0"
 
 [[audits.strum_macros]]
-who = "Sebastien Rousseau <sebastian.rousseau@gmail.com>"
+who = "Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
 criteria = "safe-to-deploy"
 delta = "0.27.2 -> 0.28.0"
 
@@ -169,7 +169,7 @@ criteria = "safe-to-deploy"
 version = "2.22.0"
 
 [[audits.tokio]]
-who = "Sebastien Rousseau <sebastian.rousseau@gmail.com>"
+who = "Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
 criteria = "safe-to-deploy"
 delta = "1.52.3 -> 1.53.1"
 
@@ -189,7 +189,7 @@ criteria = "safe-to-run"
 version = "0.4.0"
 
 [[audits.yaml-rust2]]
-who = "Sebastien Rousseau <sebastian.rousseau@gmail.com>"
+who = "Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
 criteria = "safe-to-deploy"
 delta = "0.10.4 -> 0.11.0"
 

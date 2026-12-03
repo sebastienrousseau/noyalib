@@ -29,7 +29,7 @@ artefact that satisfies it.
 | Project provides documentation | `README.md`, `docs/USER-GUIDE.md`, `docs/ARCHITECTURE.md`, `docs/POLICIES.md`, `docs/BENCHMARKS.md` |
 | Documentation includes "Quick Start" | `README.md` §"Quick Start", `crates/noyalib/README.md`, `docs/GETTING_STARTED.md` |
 | Documentation has a security policy | `SECURITY.md` |
-| Maintainer-direct contact | `sebastian.rousseau@gmail.com` (per `SECURITY.md`) |
+| Maintainer-direct contact | [GitHub private reporting](https://github.com/sebastienrousseau/noyalib/security/advisories/new) (per `SECURITY.md`) |
 | Public bug tracker | GitHub Issues |
 | Acknowledgement of contributions | `CONTRIBUTING.md`, GitHub PR / issue author attribution |
 
@@ -49,7 +49,7 @@ artefact that satisfies it.
 | :--- | :--- |
 | Bug reports tracked | GitHub Issues, with templates in `.github/ISSUE_TEMPLATE/` |
 | Bug report responses ≤ 14 days | Issue-response SLA documented in `SECURITY.md` (48 h initial response) |
-| Vulnerability report channel | `SECURITY.md` — disclosure via `sebastian.rousseau@gmail.com`, 48 h response |
+| Vulnerability report channel | `SECURITY.md` — disclosure through [GitHub private reporting](https://github.com/sebastienrousseau/noyalib/security/advisories/new), 48 h response |
 | Security audit log | Audit reports tracked in `docs/POLICIES.md` § "Audit pipeline" |
 
 ### Quality

@@ -15,12 +15,12 @@ Subject: ITP: rust-noyalib -- pure-Rust YAML 1.2 library with serde and lossless
 
 Package: wnpp
 Severity: wishlist
-Owner: Sebastien Rousseau <sebastian.rousseau@gmail.com>
+Owner: Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 X-Debbugs-Cc: debian-rust@lists.debian.org
 
 * Package name    : rust-noyalib
   Version         : 0.0.31
-  Upstream Author : Sebastien Rousseau <sebastian.rousseau@gmail.com>
+  Upstream Author : Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 * URL             : https://github.com/sebastienrousseau/noyalib
 * License         : MIT or Apache-2.0
   Programming Lang: Rust
