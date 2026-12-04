@@ -16,7 +16,7 @@
     },
     {
       "repo": "noyalib-wasm",
-      "commit": "ed8cf456a202388e0d0d111f125327cf8e4edaf3"
+      "commit": "6597465a3764f26a23bdc25f045f60656908f0f5"
     },
     {
       "repo": "noyalib-serde-yaml",
