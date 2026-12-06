@@ -7,6 +7,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Dependencies
+
+- `validate-schema` uses jsonschema 0.63 (was 0.61); the crate is
+  used internally only, so no public signature changes (#544).
+- Lockfile: serde-saphyr 2.2.0 (#540), bytes 1.12.2 (#541),
+  yaml-rust2 0.13.2 (#542), smallvec 1.16.6 (#543), hashbrown 0.17.2
+  (#545), and pin-project-lite 0.2.19 in place of the yanked 0.2.17.
+
 ### Fixed
 
 - A non-printable character in a plain, single-quoted or block scalar
