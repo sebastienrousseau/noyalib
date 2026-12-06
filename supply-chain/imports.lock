@@ -386,8 +386,8 @@ when = "2026-04-28"
 trusted-publisher = "github:wasm-bindgen/wasm-bindgen"
 
 [[publisher.jsonschema]]
-version = "0.61.2"
-when = "2026-11-12"
+version = "0.63.2"
+when = "2026-11-26"
 user-id = 82692
 user-login = "Stranger6667"
 user-name = "Dmitry Dygalo"
@@ -530,8 +530,8 @@ user-login = "SergioBenitez"
 user-name = "Sergio Benitez"
 
 [[publisher.pin-project-lite]]
-version = "0.2.17"
-when = "2026-02-27"
+version = "0.2.19"
+when = "2026-12-02"
 trusted-publisher = "github:taiki-e/pin-project-lite"
 
 [[publisher.plotters]]
@@ -633,29 +633,29 @@ user-login = "dtolnay"
 user-name = "David Tolnay"
 
 [[publisher.referencing]]
-version = "0.61.2"
-when = "2026-11-12"
+version = "0.63.2"
+when = "2026-11-26"
 user-id = 82692
 user-login = "Stranger6667"
 user-name = "Dmitry Dygalo"
 
 [[publisher.regex]]
-version = "1.12.3"
-when = "2026-02-03"
+version = "1.13.2"
+when = "2026-11-18"
 user-id = 189
 user-login = "BurntSushi"
 user-name = "Andrew Gallant"
 
 [[publisher.regex-automata]]
-version = "0.4.18"
-when = "2026-08-04"
+version = "0.4.19"
+when = "2026-11-18"
 user-id = 189
 user-login = "BurntSushi"
 user-name = "Andrew Gallant"
 
 [[publisher.regex-syntax]]
-version = "0.8.10"
-when = "2026-02-24"
+version = "0.8.12"
+when = "2026-11-18"
 user-id = 189
 user-login = "BurntSushi"
 user-name = "Andrew Gallant"
