@@ -39,6 +39,7 @@ jobs:
       mdbook-version: 0.5.4
       post-build: |
         mdbook build docs --dest-dir "$SITE/manual"
+        python3 scripts/docs-externalize-evidence.py "$SITE/manual"
         scripts/check-docs-links.sh
       host: cloudflare
       domain: docs.noyalib.com
