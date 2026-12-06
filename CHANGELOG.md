@@ -23,6 +23,15 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   and one in a comment named the comment's start; a byte order mark in
   the same place was already located exactly (#552).
 
+### Changed
+
+- **The API docs move to docs.noyalib.com**, on Cloudflare Workers
+  instead of GitHub Pages, through the shared `docs.yml` with `host:
+  cloudflare`. `/` and `/noyalib` answer with a 301 to
+  `/noyalib/index.html`, every page gets security headers, a missing
+  page gets a 404 status, and doc.noyalib.com answers with a 301 to the
+  same path on docs.noyalib.com.
+
 ## [v0.0.64] - 2026-11-23
 
 ### Performance
