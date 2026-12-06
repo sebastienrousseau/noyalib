@@ -413,12 +413,33 @@ impl Scanner<'_> {
     /// scanner's per-byte hot loops.
     pub(super) fn check_scalar_printable(&self, s: &str) -> ScanResult<()> {
         if s.bytes().any(Self::is_raw_control) {
-            return Err(self.error(
+            return Err(self.scalar_source_error(
                 "scalar contains a raw control character — YAML content is limited to \
                  printable characters (use an escape in a double-quoted scalar)",
             ));
         }
         Ok(())
+    }
+
+    /// A refusal of the scalar just scanned, placed at its first
+    /// non-printable character in the source rather than where the
+    /// scanner stopped reading, as [`Self::unquoted_bom_error`] does
+    /// for a BOM (#552). The source still holds the `\r` of a CRLF
+    /// break that the finished text folded away, so `\r` is skipped.
+    fn scalar_source_error(&self, msg: &'static str) -> ScanError {
+        let start = self.mark.min(self.pos);
+        let source = &self.input[start..self.pos];
+        let raw = source
+            .iter()
+            .position(|&b| b != b'\r' && Self::is_raw_control(b));
+        let at = raw
+            .into_iter()
+            .chain(Self::first_non_printable_unicode(source))
+            .min();
+        ScanError {
+            message: Cow::Borrowed(msg),
+            index: at.map_or(self.pos, |at| start + at),
+        }
     }
 
     /// Unquoted YAML content uses c-printable, unlike JSON-compatible quotes.
@@ -435,7 +456,9 @@ impl Scanner<'_> {
         let bytes = s.as_bytes();
         for at in memchr::memchr2_iter(0xc2, 0xef, bytes) {
             if Self::is_non_printable_unicode_prefix(&bytes[at..]) {
-                return Err(self.error("scalar contains a non-printable Unicode character"));
+                return Err(
+                    self.scalar_source_error("scalar contains a non-printable Unicode character")
+                );
             }
             if !self.bom_in_text && bytes[at..].starts_with(&BOM) {
                 return Err(self.unquoted_bom_error());
@@ -487,11 +510,14 @@ impl Scanner<'_> {
     /// and without a byte order mark outside the `serde_yaml` profile.
     /// `bytes` starts at the cursor.
     pub(super) fn check_comment_text(&self, bytes: &[u8]) -> ScanResult<()> {
-        if Self::first_non_printable(bytes).is_some() {
-            return Err(self.error(
-                "comment contains a raw control character — YAML content is limited to \
-                 printable characters",
-            ));
+        if let Some(at) = Self::first_non_printable(bytes) {
+            return Err(ScanError {
+                message: Cow::Borrowed(
+                    "comment contains a raw control character — YAML content is limited to \
+                     printable characters",
+                ),
+                index: self.pos + at,
+            });
         }
         self.check_no_text_bom(
             bytes,

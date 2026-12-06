@@ -22,6 +22,7 @@ mod folded_spaced_lines;
 mod issue_239;
 mod issue_46;
 mod issue_494;
+mod issue_552;
 mod key_collision_streaming;
 mod leading_comment_repro;
 

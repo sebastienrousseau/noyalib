@@ -7,6 +7,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Fixed
+
+- A non-printable character in a plain, single-quoted or block scalar
+  is now reported at the character. The error used to name the
+  scanner's position after the scalar (the start of the next line),
+  and one in a comment named the comment's start; a byte order mark in
+  the same place was already located exactly (#552).
+
 ## [v0.0.64] - 2026-11-23
 
 ### Performance
