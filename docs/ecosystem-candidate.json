@@ -4,23 +4,23 @@
   "products": [
     {
       "repo": "noya-cli",
-      "commit": "9cc1f249e692e20d37b8871b282d9a7ab6f532a6"
+      "commit": "bb64195a2b45a65bbbd0b06ca308d99690faf498"
     },
     {
       "repo": "noyalib-lsp",
-      "commit": "6b42997507481b4cf3e15f3b3a5703d659de7245"
+      "commit": "328d326749fbc0b95368e929e3edb955c07e1e91"
     },
     {
       "repo": "noyalib-mcp",
-      "commit": "b2ae9cd79caddbbb47ec56defb48e694d5193d4a"
+      "commit": "8afe6dce4c872ed0eb46365028c8dd5feb85f126"
     },
     {
       "repo": "noyalib-wasm",
-      "commit": "ed41601ac484f35d4392a122798f0481586647ee"
+      "commit": "efeae36276a49a85d37a6c1c5b899778ff42553e"
     },
     {
       "repo": "noyalib-serde-yaml",
-      "commit": "a9d9d1ddfc67de6b762a2d264d11132c95a8da74"
+      "commit": "0dc512d4764d5463903bfc1cf0927f17a85cf1e2"
     }
   ]
 }
