@@ -311,7 +311,7 @@ contributors can see the residual gap:
 
 ### Disclosure
 
-Report security issues to **sebastian.rousseau@gmail.com**.
+Report security issues through [GitHub private reporting](https://github.com/sebastienrousseau/noyalib/security/advisories/new).
 Initial response within 48 hours; mitigation plan within 7
 days of confirmation. Full policy at
 [`SECURITY.md`](../SECURITY.md).

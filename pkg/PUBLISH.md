@@ -439,7 +439,7 @@ Debian / Ubuntu / derivative install, no extra repo needed.
    Subject: ITP: noyalib -- Pure-Rust YAML 1.2 parser, formatter, and validator
    Package: wnpp
    Severity: wishlist
-   Owner: Sebastien Rousseau <sebastian.rousseau@gmail.com>
+   Owner: Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
 
      Package name    : noyalib
      Version         : 0.0.1

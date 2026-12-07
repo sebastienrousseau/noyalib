@@ -7,6 +7,31 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Dependencies
+
+- `validate-schema` uses jsonschema 0.63 (was 0.61); the crate is
+  used internally only, so no public signature changes (#544).
+- Lockfile: serde-saphyr 2.2.0 (#540), bytes 1.12.2 (#541),
+  yaml-rust2 0.13.2 (#542), smallvec 1.16.6 (#543), hashbrown 0.17.2
+  (#545), and pin-project-lite 0.2.19 in place of the yanked 0.2.17.
+
+### Fixed
+
+- A non-printable character in a plain, single-quoted or block scalar
+  is now reported at the character. The error used to name the
+  scanner's position after the scalar (the start of the next line),
+  and one in a comment named the comment's start; a byte order mark in
+  the same place was already located exactly (#552).
+
+### Changed
+
+- **The API docs move to docs.noyalib.com**, on Cloudflare Workers
+  instead of GitHub Pages, through the shared `docs.yml` with `host:
+  cloudflare`. `/` and `/noyalib` answer with a 301 to
+  `/noyalib/index.html`, every page gets security headers, a missing
+  page gets a 404 status, and doc.noyalib.com answers with a 301 to the
+  same path on docs.noyalib.com.
+
 ## [v0.0.64] - 2026-11-23
 
 ### Performance

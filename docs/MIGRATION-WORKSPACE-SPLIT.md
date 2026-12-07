@@ -211,5 +211,5 @@ transparently for downstream users.
   https://github.com/sebastienrousseau/noyalib-wasm/issues
 - **MCP / AI agent tooling questions**: file at
   https://github.com/sebastienrousseau/noyalib-mcp/issues
-- **Security issues**: email sebastian.rousseau@gmail.com — do
+- **Security issues**: use [GitHub private reporting](https://github.com/sebastienrousseau/noyalib/security/advisories/new) — do
   not open a public issue.

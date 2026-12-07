@@ -308,7 +308,7 @@ SLSA provenance.
 
 ## Documentation
 
-- [User Manual](https://doc.noyalib.com/manual/)
+- [User Manual](https://docs.noyalib.com/manual/)
 - [API reference](https://docs.rs/noyalib)
 - [Developer documentation](DEVELOPMENT.md)
 - [Ecosystem map](docs/ECOSYSTEM.md)
