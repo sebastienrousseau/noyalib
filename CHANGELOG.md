@@ -7,6 +7,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [v0.0.65] - 2026-12-07
+
 ### Dependencies
 
 - `validate-schema` uses jsonschema 0.63 (was 0.61); the crate is
@@ -14,6 +16,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Lockfile: serde-saphyr 2.2.0 (#540), bytes 1.12.2 (#541),
   yaml-rust2 0.13.2 (#542), smallvec 1.16.6 (#543), hashbrown 0.17.2
   (#545), and pin-project-lite 0.2.19 in place of the yanked 0.2.17.
+- GitHub Actions: CodeQL 4.39.5 group (#547), `taiki-e/install-action`
+  2.90.11 (#548), `EmbarkStudios/cargo-deny-action` 2.1.5 (#549).
 
 ### Fixed
 
@@ -31,6 +35,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   `/noyalib/index.html`, every page gets security headers, a missing
   page gets a 404 status, and doc.noyalib.com answers with a 301 to the
   same path on docs.noyalib.com.
+- The manual's raw evidence archives (`docs/evidence/*.tar.gz`) are
+  linked from the repository on GitHub instead of being copied into the
+  docs site; one is about 30 MB, over the Workers 25 MiB file limit.
 
 ## [v0.0.64] - 2026-11-23
 
