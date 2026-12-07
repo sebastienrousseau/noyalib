@@ -4,11 +4,11 @@
   "products": [
     {
       "repo": "noya-cli",
-      "commit": "92ccb309d7494b9487d5c0fadd3ffad16575fdfa"
+      "commit": "5d17b7e0f12d3f41425633ba028a700bd7cdbf63"
     },
     {
       "repo": "noyalib-lsp",
-      "commit": "1a3bd3e0ce384237b45ede53b531c529f80cd7f9"
+      "commit": "48e309e9d06c993b558dd60e3402a3f1bd82dfcb"
     },
     {
       "repo": "noyalib-mcp",
