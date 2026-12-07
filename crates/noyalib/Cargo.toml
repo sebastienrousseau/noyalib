@@ -139,7 +139,7 @@ url = { version = "2.5.9", optional = true, default-features = false }
 # only when the `schema` feature is on so users who don't need
 # codegen don't pay for the dep.
 schemars = { version = "1.2", optional = true, default-features = false, features = ["derive", "std"] }
-serde_json = { version = "1.0", optional = true }
+serde_json = { version = "1.0.157", optional = true }
 # JSON Schema *validation* engine — pulled in only when the
 # `validate-schema` feature is on. Default features are disabled so
 # we don't drag in `reqwest` for HTTP `$ref` resolution; users who
@@ -185,7 +185,7 @@ rustix = { version = "1.1.6", optional = true, features = ["fs"] }
 # Downstream std and no_std builds do not depend on this crate.
 libm = { version = "0.2", default-features = false }
 serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0"
+serde_json = "1.0.157"
 serde_bytes = "0.11"
 criterion = "0.8"
 proptest = "1.11"

@@ -9,6 +9,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [v0.0.65] - 2026-12-07
 
+### Security
+
+- `serde_json` 1.0.157, now the minimum in the workspace, the comparison crate and the fuzz crate, so no
+  version affected by RUSTSEC-2026-0649 (a `RawValue` taken from a
+  `Map` skips JSON validation) or RUSTSEC-2026-0650 (stack overflow
+  parsing deeply nested input into a `Value`) can resolve. Every
+  lockfile moves from 1.0.154 or earlier.
+
 ### Dependencies
 
 - `validate-schema` uses jsonschema 0.63 (was 0.61); the crate is
