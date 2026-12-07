@@ -46,6 +46,15 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - The manual's raw evidence archives (`docs/evidence/*.tar.gz`) are
   linked from the repository on GitHub instead of being copied into the
   docs site; one is about 30 MB, over the Workers 25 MiB file limit.
+- **Two more release signers.** `shared-tag-signature.yml` accepts release
+  tags signed by the CachyOS workstation key `rousseau-geekom-cachyos`
+  (SHA256:6ikFVl77+EMgfPWWJIlHX5RFh3JMONgPABu/dT6nir8) and the MacBook Pro
+  M1 Secretive key `rousseau-mbp-m1 secretive`
+  (SHA256:E8VFg7zUrf3pMgAPafOXFtBpelCHBVPgSSWlShv+XRs) as well as the
+  MacBook Neo key that signed every tag up to v0.0.64. The first v0.0.65
+  tag was signed on the workstation and the gate refused it before
+  anything was built. The default `allowed-signers` is now one key per
+  line, and every satellite pins the new commit.
 
 ## [v0.0.64] - 2026-11-23
 
