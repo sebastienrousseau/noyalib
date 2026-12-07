@@ -30,7 +30,7 @@ jobs:
       actions: read
       pages: write
       id-token: write
-    uses: sebastienrousseau/pipelines/.github/workflows/docs.yml@1dbe1f731e026615a5d9f270d4904c065a66a90c # pipelines #38 (head)
+    uses: sebastienrousseau/pipelines/.github/workflows/docs.yml@c7ae0ef020111820e1569d9e4634eeeed3339e50 # main 2026-12-07
     with:
       type: rust
       redirect-crate: noyalib
