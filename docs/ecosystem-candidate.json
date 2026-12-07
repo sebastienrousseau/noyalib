@@ -1,26 +1,26 @@
 {
-  "release": "0.0.64",
+  "release": "0.0.65",
   "resolution": "local candidate core; registry gates remain separate",
   "products": [
     {
       "repo": "noya-cli",
-      "commit": "bb64195a2b45a65bbbd0b06ca308d99690faf498"
+      "commit": "5d17b7e0f12d3f41425633ba028a700bd7cdbf63"
     },
     {
       "repo": "noyalib-lsp",
-      "commit": "328d326749fbc0b95368e929e3edb955c07e1e91"
+      "commit": "48e309e9d06c993b558dd60e3402a3f1bd82dfcb"
     },
     {
       "repo": "noyalib-mcp",
-      "commit": "8afe6dce4c872ed0eb46365028c8dd5feb85f126"
+      "commit": "971efeefe1f431f237b8d6a80bc3ea9360c31711"
     },
     {
       "repo": "noyalib-wasm",
-      "commit": "efeae36276a49a85d37a6c1c5b899778ff42553e"
+      "commit": "05f2e4b9512fb4dea7a23a6cdb0ee3196d808663"
     },
     {
       "repo": "noyalib-serde-yaml",
-      "commit": "0dc512d4764d5463903bfc1cf0927f17a85cf1e2"
+      "commit": "3c785f1ddfc9810aafd1c004ff8945af5ec07bd6"
     }
   ]
 }
