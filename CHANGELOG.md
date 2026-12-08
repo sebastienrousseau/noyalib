@@ -7,6 +7,52 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Security
+
+- ADR-0021 names every release signer: its fingerprint, where its
+  private key is stored, and how a key is added or removed. New
+  signing keys must be hardware-backed.
+  `scripts/test-tag-signature-gate.sh` runs the tag-signature
+  workflow's own verification step against throwaway keys, so an
+  unlisted (revoked) key or a different principal is shown to fail on
+  every CI run.
+
+### Fixed
+
+- A map with `u32`, `bool`, `Option` or other non-string keys failed to
+  deserialize with `invalid type: string "1", expected u32` whenever the
+  parse took the AST path: with any policy installed, an include,
+  property interpolation, a non-default merge-key policy, or a single
+  tag anywhere in the document (`1: !!str a`). The streaming path
+  accepted the same document. Plain null, bool and number keys now read
+  as their scalar on both paths, string targets still receive the key as
+  written, and a quoted key stays a string.
+  (`tests/regressions/typed_map_key_parity.rs`)
+
+### Testing
+
+- `tests/conformance/loader_parity.rs` reads every YAML Test Suite case
+  and retained fuzz input (780) through the streaming, span-full and
+  span-free loaders and requires them to agree, value for value or error
+  kind for error kind. It found the map-key bug above. Known divergences
+  go in a baseline that can only shrink; it is empty.
+
+### Documentation
+
+- `PLAN.md` is rewritten at v0.0.65: each previous task is kept, changed
+  or cut, and new work is ordered P0 to P2 with a done-condition each.
+  `ROADMAP-TO-10.md` adds a five-category core score at v0.0.65 above the
+  2026-11-10 baseline.
+- `COMPARISON.md` is re-sourced from crates.io as of 2026-12-08. It adds
+  serde-saphyr 3.0, which now ships `miette`, `garde`, `validator`,
+  `figment` and `include` features, and marks unverified cells `?`
+  instead of "No". The claim that noyalib is the only Rust implementation
+  passing the YAML Test Suite is removed from the reference README, since
+  other crates' results were never reproduced here.
+- The serde_yml migration guide now dates 0.0.13 correctly (2026-05-27, a
+  shim forwarding to noyalib); the serde-saphyr guide notes 3.0.0.
+- The README no longer calls the released v0.0.65 "unreleased".
+
 ## [v0.0.65] - 2026-12-07
 
 ### Security

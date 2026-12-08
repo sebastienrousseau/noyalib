@@ -4,80 +4,96 @@
 # Ecosystem comparison
 
 How `noyalib` lines up against the other Rust YAML libraries it
-is likely to be evaluated alongside. Cells reflect the state of
-the named crates as of **2026-05** (verified against the latest
-crates.io release of each); corrections welcome via PR.
+is likely to be evaluated alongside. Versions, dates, dependency
+graphs and feature flags were read from crates.io on
+**2026-12-08**. Each competitor cell comes from that metadata, or
+from the crate's documentation where noted. A `?` means the cell
+was not verified; it does not mean "no". Corrections welcome via PR.
 
 For per-crate migration guides (function tables, behavioural
 notes, drop-in shim notes), see
 [`MIGRATION.md`](MIGRATION.md) and the per-crate guides
 linked from there.
 
-| | noyalib | serde\_yml | serde\_yaml\_ng | saphyr | yaml-rust2 | rust-yaml |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **YAML Test Suite** | 100% strict (406/406) | — | — | — | — | — |
-| **Pure Rust** | Yes | No (C-FFI) | No (C-FFI) | Yes | Yes | Yes |
-| **Zero `unsafe`** | Yes | No | No | Yes | Yes | Yes |
-| **Serde integration** | Yes | Yes | Yes | Yes | No | Yes |
-| **Streaming deser** | Yes | No | No | No | No | No |
-| **`#![no_std]`** | Yes | No | No | No | No | No |
-| **Zero-copy scalars** | Yes | No | No | No | No | Yes |
-| **SIMD scanning** | Yes (memchr + bitmask) | No | No | No | No | No |
-| **SWAR numeric parse** | Yes | No | No | No | No | No |
-| **Parallel multi-doc** | Yes (`parallel::parse`) | No | No | No | No | No |
-| **DoS hardened** | ~12 budgets | Basic | Basic | Yes | No | Yes |
-| **Pluggable policies** | Yes (`policy::Policy`) | No | No | No | No | No |
-| **Secret interpolation** | Yes (`${VAR}`) | No | No | Yes | No | No |
-| **CST manipulation** | Yes (`cst::Document`) | No | No | No | No | No |
-| **Native LSP** | Yes (`noyalib-lsp`) | No | No | No | No | No |
-| **MCP server** | Yes (`noyalib-mcp`) | No | No | No | No | No |
-| **JSON Schema codegen** | Yes (`schema_for`) | No | No | No | No | No |
-| **JSON Schema validate** | Yes (`validate_against_schema`) | No | No | No | No | No |
-| **Schema-driven autofix** | Yes (`coerce_to_schema`) | No | No | No | No | No |
-| **`miette` diagnostics** | Yes | No | No | No | No | No |
-| **WASM** | 338 KB | No | No | No | No | No |
-| **Source spans** | Yes | No | No | Yes | No | No |
-| **YAML 1.1 compat** | Yes | Yes | Yes | No | Yes | No |
-| **Serialization** | Yes | Yes | Yes | Yes | No | No |
-| **Path queries** | `query("..name")` | No | No | No | No | No |
-| **Zero-copy AST** | `BorrowedValue<'a>` | No | No | No | No | Partial |
+## Release and dependency facts
+
+| Crate | Latest (date) | Parser | C or `unsafe-libyaml` in graph | Status |
+| :--- | :--- | :--- | :---: | :--- |
+| `noyalib` | 0.0.65 (2026-12-07) | own, YAML 1.2 | No | Active; `#![forbid(unsafe_code)]` |
+| `serde-saphyr` | 3.0.0 (2026-12-06) | `granit-parser` | No | Active; MSRV 1.89 |
+| `saphyr` | 0.4.1 (2026-11-25) | `saphyr-parser` | No | Active; no Serde layer |
+| `yaml-rust2` | 0.13.2 (2026-11-21) | own | No | Active; no Serde layer |
+| `serde_yaml_ng` | 0.10.0 (2024-05-26) | `unsafe-libyaml` | Yes | No release since 2024-05 |
+| `serde_norway` | 0.9.42 (2024-12-21) | `unsafe-libyaml-norway` | Yes | No release since 2024-12 |
+| `serde_yml` | 0.0.13 (2026-05-27) | forwards to `noyalib` | No | Deprecated shim; see [RUSTSEC-2025-0068](https://rustsec.org/advisories/RUSTSEC-2025-0068.html) |
+
+`unsafe-libyaml` is the Rust translation of C libyaml that the
+`serde_yaml` lineage depends on; RUSTSEC-2024-0449 marks it
+unmaintained.
+
+## Capability matrix
+
+| | noyalib | serde-saphyr 3.0 | saphyr 0.4 | yaml-rust2 0.13 |
+| :--- | :---: | :---: | :---: | :---: |
+| **Serde (de)serialisation** | Yes | Yes | No | No |
+| **YAML Test Suite in CI** | 406/406 strict | ? | ? | ? |
+| **Streaming typed deserialise** | Yes | Yes (no DOM, per its 1.x README) | No | No |
+| **`Value` DOM** | Yes | ? | Yes | Yes |
+| **Lossless CST editing** | Yes (`cst::Document`) | ? | ? | ? |
+| **`#![no_std]` + `alloc`** | Yes | ? | ? | ? |
+| **`miette` diagnostics** | Yes | Yes (`miette` feature) | ? | ? |
+| **`garde` / `validator`** | Yes | Yes (features) | ? | ? |
+| **`figment` provider** | Yes | Yes (`figment`, `figment2`) | ? | ? |
+| **`!include`** | Yes (`include`) | Yes (`include`, `include_fs`) | ? | ? |
+| **JSON Schema validation** | Yes (`jsonschema`) | ? | ? | ? |
+| **Resource budgets** | 12 (see below) | ? | ? | ? |
+| **Path queries** | `query("..name")` (own syntax) | ? | ? | ? |
+| **Language server** | `noyalib-lsp` | ? | ? | ? |
+| **MCP server** | `noyalib-mcp` | ? | ? | ? |
+| **WASM package** | `noyalib-wasm` | ? | ? | ? |
 
 ## Reading the table
 
-- **YAML Test Suite (100% strict)** — `noyalib` is the only
-  Rust YAML implementation that passes all 406 active cases
-  in the YAML 1.2 official Test Suite under strict
-  comparison. The other libraries either don't track this
-  metric publicly or apply lenience that lets cases the spec
-  rejects pass through.
-- **C-FFI rows** — `serde_yml` and `serde_yaml_ng`
-  (the active forks of `dtolnay/serde-yaml`) wrap `libyaml`
-  via `unsafe-libyaml` in their dep tree. Pure-Rust
-  alternatives don't have this transitive C dependency.
-- **Streaming deser** — `noyalib::from_str::<T>` walks parser
-  events directly into the typed target without building an
-  intermediate `Value` AST. The other crates that *do* have
-  serde integration build the AST first.
-- **DoS hardening (~12 budgets)** — `max_depth`,
-  `max_alias_expansions`, `max_document_length`,
-  `max_sequence_length`, `max_mapping_keys`, `max_events`,
-  `max_nodes`, `max_total_scalar_bytes`, `max_documents`,
-  `max_merge_keys`, plus the cumulative-alias-byte budget, the
-  alias/anchor ratio guard, and the per-document size
-  cap. See [`POLICIES.md`](POLICIES.md#3-security--audits)
-  for defaults and override knobs.
+- **The Serde-level gap is narrow.** serde-saphyr 3.0 ships
+  `miette`, `garde`, `validator`, `figment` and `include`
+  features, so those integrations no longer set noyalib apart
+  on their own. What is still noyalib-only, as far as this page
+  has verified, is the lossless CST editor with its
+  unchanged-on-failure guarantee, the alloc-only build, and the
+  LSP, MCP and WASM products built on the same parser. The `?`
+  cells may change that picture.
+- **Conformance.** noyalib runs the official YAML Test Suite in
+  CI, and all 406 active cases pass under strict comparison
+  (`shared-yaml-test-suite.yml`). `saphyr` and `yaml-rust2` both
+  describe themselves as fully YAML 1.2 compliant. This page
+  does not compare suite results it has not reproduced.
+- **libyaml lineage.** `serde_yaml_ng` and `serde_norway`
+  depend on `unsafe-libyaml` or a fork of it. `serde_yml` 0.0.13
+  is now a deprecated shim whose only YAML dependency is
+  `noyalib`. Its users migrate by following
+  [`MIGRATION-FROM-SERDE-YML.md`](MIGRATION-FROM-SERDE-YML.md).
+- **Resource budgets.** `max_depth`, `max_alias_expansions`,
+  `max_document_length`, `max_sequence_length`,
+  `max_mapping_keys`, `max_events`, `max_nodes`,
+  `max_total_scalar_bytes`, `max_documents`, `max_merge_keys`,
+  the cumulative alias-byte budget and the alias/anchor ratio
+  guard. All three loaders share one meter (`parser/meter.rs`).
+  See [`POLICIES.md`](POLICIES.md#3-security--audits) for
+  defaults and override knobs.
+- **Performance** is not compared here. `crates/noyalib-compare`
+  holds the head-to-head Criterion benchmarks, and
+  [`BENCHMARKS.md`](BENCHMARKS.md) records their dated results.
 
 ## How to verify a row yourself
 
-The cells were sourced from each crate's `Cargo.toml`,
-`docs.rs` API surface, and recent release notes. To
-re-verify (e.g. after a new release elsewhere):
-
 ```bash
-# Source-of-truth dump for any crate's exported surface:
-cargo doc --no-deps -p <crate> --open
+# Latest version, date and normal dependencies of a crate:
+curl -s -A "yaml-compare" https://crates.io/api/v1/crates/<crate>
+curl -s -A "yaml-compare" \
+  https://crates.io/api/v1/crates/<crate>/<version>/dependencies
 
-# Dependency tree (catches the libyaml C-FFI hop):
+# Exported surface and transitive graph:
+cargo doc --no-deps -p <crate> --open
 cargo tree -p <crate> --target all
 ```
 

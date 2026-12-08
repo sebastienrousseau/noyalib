@@ -5,8 +5,10 @@
 
 [`serde-saphyr`](https://crates.io/crates/serde-saphyr) (module
 `serde_saphyr`) is `bourumir-wyngs`'s clean-room serde adapter
-on top of the `saphyr` parser. `1.2.0` (2026-08-30) is the
-current release. The README explicitly states:
+on top of the `saphyr` parser. This guide was written against
+`1.2.0` (2026-08-30). `3.0.0` (2026-12-06) is the current
+release; it parses with `granit-parser` and its function names
+are not yet re-verified here. The README explicitly states:
 
 > serde-saphyr is not a fork of serde-yaml and shares no code
 > with it (apart from some reused tests).

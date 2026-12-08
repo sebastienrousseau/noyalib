@@ -4,8 +4,9 @@
 # The noyalib ecosystem
 
 The ecosystem has six lockstep crate repositories sharing one parser and
-editing engine. This inventory was reconciled on **2026-11-10**. The current
-[eleven-category assessment](ROADMAP-TO-10.md) rates each repo separately;
+editing engine. This inventory was reconciled on **2026-11-10**. The
+[assessment](ROADMAP-TO-10.md) scores the core in five categories at
+v0.0.65 and keeps the 2026-11-10 eleven-category, per-repo baseline;
 [PLAN.md](PLAN.md) names the implementation work and acceptance evidence
 needed to reach 10/10. See the [implementation record](IMPLEMENTATION-STATUS.md)
 for observed changes and remaining work. The dated

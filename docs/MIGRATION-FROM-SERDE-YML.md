@@ -5,10 +5,13 @@
 
 [`serde_yml`](https://crates.io/crates/serde_yml) was a
 continuation fork of `serde_yaml` after upstream archival. The
-`serde_yml` repo was itself **archived 2025-09-03**; `0.0.13`
-(2024-08-25) is the last published release. The fork inherits
-the full `serde_yaml` 0.9 API shape including the 7-variant
-`Value` and the `with::singleton_map*` family.
+`serde_yml` repo was itself **archived 2025-09-03**. `0.0.12`
+(2024-08-25) is the last release of the fork's own
+implementation. `0.0.13` (2026-05-27) is a deprecated shim whose
+only YAML dependency is `noyalib`: it forwards every call, so
+moving to `noyalib` directly removes a layer, not a parser. The
+fork inherits the full `serde_yaml` 0.9 API shape including the
+7-variant `Value` and the `with::singleton_map*` family.
 
 `noyalib` is a clean-room reimplementation of YAML 1.2 with the
 same `serde` data model, no `unsafe` code, and no `libyaml` C
