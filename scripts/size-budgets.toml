@@ -22,5 +22,8 @@
 # v0.0.65 measured 1,339,866 bytes. The AST-path map-key fix and the
 # three-loader parity oracle with its regression tests add about 6,000;
 # allow 10,000 more bytes.
+# Splitting cst/document.rs into 19 files under 500 lines adds licence
+# headers, module docs and imports: 1,352,135 bytes with the fix above.
+# Allow 10,000 more bytes.
 [crate-package]
-max_bytes = 1350000
+max_bytes = 1360000
