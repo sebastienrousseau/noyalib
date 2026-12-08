@@ -37,6 +37,15 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   kind for error kind. It found the map-key bug above. Known divergences
   go in a baseline that can only shrink; it is empty.
 
+### Changed
+
+- `cst/document.rs` (7,413 lines) is split into 19 files of at most 500
+  lines under `cst/document/`, grouped by mutator and helper family. The
+  move is structural: the public API, every function body and every
+  test are unchanged, and the complexity baseline records the same 80
+  functions at their new paths. The package budget rises to 1,360,000
+  bytes for the added licence headers and imports.
+
 ### Documentation
 
 - `PLAN.md` is rewritten at v0.0.65: each previous task is kept, changed
