@@ -53,6 +53,12 @@ criteria = "safe-to-run"
 delta = "2.1.0 -> 2.2.0"
 notes = "Reviewed by the maintainer before the v0.0.65 release."
 
+[[audits.granit-parser]]
+who = "Claude Code (claude-opus-5-5)"
+criteria = "safe-to-run"
+delta = "2.2.0 -> 3.0.1"
+notes = "Used only by the unpublished noyalib-compare benchmark crate, through serde-saphyr. Scanned the packaged delta (81 files, one new source file, scalar_style.rs): no build script, the crate stays forbid(unsafe_code), no network, process, filesystem or environment access added, no dependency changes. Not a line-by-line review; safe-to-run only."
+
 [[audits.hashbrown]]
 who = "Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
 criteria = "safe-to-deploy"
@@ -167,6 +173,12 @@ who = "Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
 criteria = "safe-to-run"
 delta = "2.1.1 -> 2.2.0"
 notes = "Reviewed by the maintainer before the v0.0.65 release."
+
+[[audits.serde-saphyr]]
+who = "Claude Code (claude-opus-5-5)"
+criteria = "safe-to-run"
+delta = "2.2.0 -> 3.0.0"
+notes = "Used only by the unpublished noyalib-compare benchmark crate. Scanned the packaged delta (99 files): no build script, lib.rs and main.rs stay forbid(unsafe_code), the only new pointer use is std::ptr::eq, no network, process, filesystem or environment access added. Dependencies: granit-parser 2.2 -> 3, and two dev-dependencies (divan 5 -> 6, rstest widened to <0.30), which are not built for dependents. Not a line-by-line review; safe-to-run only."
 
 [[audits.serde_core]]
 who = "Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"

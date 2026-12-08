@@ -39,6 +39,11 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- The comparison benchmarks build serde-saphyr 3.0 (was 2.2), with
+  safe-to-run cargo-vet delta audits for serde-saphyr 3.0.0 and
+  granit-parser 3.0.1. A same-session Apple M1 run puts noyalib
+  2.18×–2.27× ahead of serde-saphyr 3.0 on the deserialize fixtures
+  (2.19×–2.36× against 2.2); the published M4 range is unchanged.
 - `cst/document.rs` (7,413 lines) is split into 19 files of at most 500
   lines under `cst/document/`, grouped by mutator and helper family. The
   move is structural: the public API, every function body and every

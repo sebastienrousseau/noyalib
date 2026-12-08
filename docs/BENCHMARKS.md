@@ -74,6 +74,13 @@ fixture measured**. Speedup ranges:
 | `yaml-spanned` | **1.38×–1.74×** |
 | `yaml-rust2` | **1.11×–1.36×** |
 
+The `serde-saphyr` row was measured against serde-saphyr 2.x. The
+compare crate now builds 3.0. A same-session run on an Apple M1
+(Rust 1.100, the four deserialize fixtures) measured 2.19×–2.36× with
+2.2 and 2.18×–2.27× with 3.0, so 3.0 leaves the gap where it was. The
+M1 ratios are higher than the M4 range above, so read them against
+each other, not against the table.
+
 Serialize: **3.00×–4.34×** over `serde_yaml_ng`. Round-trip:
 **1.83×** over `serde_yaml_ng`. The gap to `yaml-rust2` is the
 narrowest because that library doesn't carry the `Spanned<T>`
