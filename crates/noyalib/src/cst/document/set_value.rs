@@ -198,7 +198,43 @@ impl Document {
         // indicator. Everything else about the site — the neighbours, the
         // column — is read the same way.
         let filling_in = s == e;
-        let kind = if filling_in || own_line || alias_target {
+        let ctx = self.scalar_site(s, own_line, filling_in || own_line || alias_target)?;
+        let entry_col = ctx.entry_col;
+        let fragment = format_value_for_site(value, &ctx)?;
+        // A block literal owns every byte through the end of its last
+        // content line, so a comment that trailed the old one-line value
+        // would be swallowed into the new value. Move it onto the header
+        // line, where YAML allows a comment, and widen the splice to
+        // cover it (#333).
+        let (fragment, e) = match trailing_comment_span(&self.source, e) {
+            Some((comment_start, line_end)) if fragment.starts_with('|') => (
+                hoist_comment_onto_header(&fragment, &self.source[comment_start..line_end]),
+                line_end,
+            ),
+            _ => (fragment, e),
+        };
+        let fragment = if filling_in {
+            fill_in(&fragment)
+        } else if own_line {
+            // The splice starts at the line's first byte, so the fragment
+            // carries the indentation itself. A block literal's body already
+            // sits at `entry_col + 2`; only its header line needs placing.
+            format!("{}{fragment}", " ".repeat(entry_col))
+        } else {
+            fragment
+        };
+        // Last, so it covers the block literal, the single-quoted
+        // multi-line scalar and the hoisted comment above alike.
+        let fragment = respell_breaks(&fragment, document_break(&self.source));
+        self.replace_span(s, e, &fragment)
+    }
+
+    /// The site context for a scalar written at `s`. `no_style_intent`
+    /// is set when there are no existing bytes whose quoting should be
+    /// kept: an implicit null, a span widened to a line start, or an
+    /// alias token.
+    fn scalar_site(&self, s: usize, own_line: bool, no_style_intent: bool) -> Result<SiteContext> {
+        let kind = if no_style_intent {
             // No existing bytes means no quoting *intent* to preserve, which
             // is exactly the state `PlainScalar` denotes to the neighbour rule
             // below. A span widened to a line start has none either: the leaf
@@ -237,33 +273,7 @@ impl Document {
             entry_col,
             in_flow: in_flow_collection(&self.green, s),
         };
-        let fragment = format_value_for_site(value, &ctx)?;
-        // A block literal owns every byte through the end of its last
-        // content line, so a comment that trailed the old one-line value
-        // would be swallowed into the new value. Move it onto the header
-        // line, where YAML allows a comment, and widen the splice to
-        // cover it (#333).
-        let (fragment, e) = match trailing_comment_span(&self.source, e) {
-            Some((comment_start, line_end)) if fragment.starts_with('|') => (
-                hoist_comment_onto_header(&fragment, &self.source[comment_start..line_end]),
-                line_end,
-            ),
-            _ => (fragment, e),
-        };
-        let fragment = if filling_in {
-            fill_in(&fragment)
-        } else if own_line {
-            // The splice starts at the line's first byte, so the fragment
-            // carries the indentation itself. A block literal's body already
-            // sits at `entry_col + 2`; only its header line needs placing.
-            format!("{}{fragment}", " ".repeat(entry_col))
-        } else {
-            fragment
-        };
-        // Last, so it covers the block literal, the single-quoted
-        // multi-line scalar and the hoisted comment above alike.
-        let fragment = respell_breaks(&fragment, document_break(&self.source));
-        self.replace_span(s, e, &fragment)
+        Ok(ctx)
     }
 
     /// The collection arm of [`set_value`](Self::set_value) (#328): a

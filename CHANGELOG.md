@@ -45,7 +45,15 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   test are unchanged, and the complexity baseline records the same 80
   functions at their new paths. The package budget rises to 1,360,000
   bytes for the added licence headers and imports.
-
+- The eight CST functions over the 60-line ceiling that the split carried
+  over (`entry_line_span`, `rename_key`, `is_plain_safe`,
+  `guarded_insert`, `swap_items`, `entry_key_site`, `shape_excluding`
+  and `set_value`) are split into helpers, with their bodies moved
+  unchanged. The complexity baseline falls from 80 to 72 functions. A
+  cargo-mutants run over them before the change (126 mutants: 105
+  caught, 21 unviable, none missed) and after it (180 mutants: 128 caught,
+  52 unviable, none missed) shows the
+  existing tests still catch every viable mutant.
 ### Documentation
 
 - `PLAN.md` is rewritten at v0.0.65: each previous task is kept, changed

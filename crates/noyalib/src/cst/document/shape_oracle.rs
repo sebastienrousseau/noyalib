@@ -135,20 +135,8 @@ impl Document {
         let (before_shape, before_container) = {
             let cache = self.cache.borrow();
             let (value, _) = cache.as_ref().expect("ensure_cache populated");
-            let container = if container_path.is_empty() {
-                Some(value)
-            } else {
-                path_value(value, container_path)
-            };
-            let before = container.and_then(|c| match (&growth, c) {
-                (InsertGrowth::SeqPlusOne, Value::Sequence(s)) => {
-                    Some(ContainerBefore::Seq(s.len()))
-                }
-                (InsertGrowth::MapEntry(_), Value::Mapping(m)) => Some(ContainerBefore::Map(
-                    m.keys().map(|k| k.as_str().to_owned()).collect(),
-                )),
-                _ => None,
-            });
+            let before =
+                container_at(value, container_path).and_then(|c| ContainerBefore::of(&growth, c));
             (shape_excluding(value, &segments), before)
         };
 
@@ -184,38 +172,8 @@ impl Document {
         // kept every byte at the container's indent and appended two
         // items at `Ok`.
         if let Some(before) = before_container {
-            let after_container = if container_path.is_empty() {
-                Some(&after_value)
-            } else {
-                path_value(&after_value, container_path)
-            };
-            let grown_exactly = match (&growth, &before, after_container) {
-                (InsertGrowth::SeqPlusOne, ContainerBefore::Seq(n), Some(Value::Sequence(s))) => {
-                    s.len() == n + 1
-                }
-                (
-                    InsertGrowth::MapEntry(key),
-                    ContainerBefore::Map(keys),
-                    Some(Value::Mapping(m)),
-                ) => {
-                    // Expected: the pre-edit keys plus `key`.
-                    // Already-present covers the `<<`-override insert,
-                    // which replaces an inherited value without
-                    // growing the typed view. Order-insensitive: where
-                    // a merge places its inherited keys is the
-                    // loader's business, not this oracle's.
-                    let mut expected: Vec<&str> = keys.iter().map(String::as_str).collect();
-                    if !expected.contains(key) {
-                        expected.push(key);
-                    }
-                    let mut after: Vec<&str> = m.keys().map(|k| k.as_str()).collect();
-                    expected.sort_unstable();
-                    after.sort_unstable();
-                    expected == after
-                }
-                _ => false,
-            };
-            if !grown_exactly {
+            let after_container = container_at(&after_value, container_path);
+            if !grown_exactly(&growth, &before, after_container) {
                 *self = snapshot;
                 return Err(Error::Parse(format!(
                     "{what}: the fragment changed `{container_path}` beyond the single \
@@ -245,87 +203,88 @@ pub(super) enum ContainerBefore {
 }
 
 pub(super) fn shape_excluding(value: &Value, segments: &[QuerySegment]) -> String {
-    fn walk(v: &Value, skip: &[QuerySegment], out: &mut String) {
-        // Reaching the elided path contributes a fixed marker, so the
-        // target may change freely — including scalar to mapping.
-        if skip.is_empty() {
-            out.push_str("<target>");
-            return;
-        }
-        match v {
-            Value::Mapping(m) => {
-                out.push('{');
-                for (k, val) in m {
-                    out.push_str(k.as_str());
-                    out.push(':');
-                    // On the path: recurse with the remaining segments, so
-                    // the elided target contributes its marker. Off it:
-                    // render the whole subtree, so a change anywhere
-                    // inside a sibling shows up in the fingerprint.
-                    //
-                    // This used to compute `next` first — `&skip[1..]` on a
-                    // match, `&[]` otherwise — and branch on
-                    // `next.len() < skip.len()`. That is true in *both*
-                    // cases (`skip` is never empty here; `walk` returns
-                    // early when it is), so `walk_all` was dead and every
-                    // sibling collapsed to the `<target>` marker. The
-                    // fingerprint then recorded only the top-level key
-                    // names, not the shapes under them.
-                    match skip.first() {
-                        Some(QuerySegment::Key(sk)) if sk.as_str() == k.as_str() => {
-                            walk(val, &skip[1..], out);
-                        }
-                        _ => walk_all(val, out),
-                    }
-                    out.push(',');
-                }
-                out.push('}');
-            }
-            Value::Sequence(s) => {
-                out.push('[');
-                for (i, val) in s.iter().enumerate() {
-                    match skip.first() {
-                        Some(QuerySegment::Index(si)) if *si == i => {
-                            walk(val, &skip[1..], out);
-                        }
-                        _ => walk_all(val, out),
-                    }
-                    out.push(',');
-                }
-                out.push(']');
-            }
-            _ => out.push('_'),
-        }
-    }
-
-    /// Shape of a subtree with nothing elided.
-    fn walk_all(v: &Value, out: &mut String) {
-        match v {
-            Value::Mapping(m) => {
-                out.push('{');
-                for (k, val) in m {
-                    out.push_str(k.as_str());
-                    out.push(':');
-                    walk_all(val, out);
-                    out.push(',');
-                }
-                out.push('}');
-            }
-            Value::Sequence(s) => {
-                out.push('[');
-                for val in s {
-                    walk_all(val, out);
-                    out.push(',');
-                }
-                out.push(']');
-            }
-            _ => out.push('_'),
-        }
-    }
-
     let mut out = String::new();
-    walk(value, segments, &mut out);
+    shape_walk(value, segments, &mut out);
     out
+}
+
+/// The shape of `v`, with the subtree at `skip` replaced by a marker.
+fn shape_walk(v: &Value, skip: &[QuerySegment], out: &mut String) {
+    // Reaching the elided path contributes a fixed marker, so the
+    // target may change freely — including scalar to mapping.
+    if skip.is_empty() {
+        out.push_str("<target>");
+        return;
+    }
+    match v {
+        Value::Mapping(m) => {
+            out.push('{');
+            for (k, val) in m {
+                out.push_str(k.as_str());
+                out.push(':');
+                // On the path: recurse with the remaining segments, so
+                // the elided target contributes its marker. Off it:
+                // render the whole subtree, so a change anywhere
+                // inside a sibling shows up in the fingerprint.
+                //
+                // This used to compute `next` first — `&skip[1..]` on a
+                // match, `&[]` otherwise — and branch on
+                // `next.len() < skip.len()`. That is true in *both*
+                // cases (`skip` is never empty here; `walk` returns
+                // early when it is), so `walk_all` was dead and every
+                // sibling collapsed to the `<target>` marker. The
+                // fingerprint then recorded only the top-level key
+                // names, not the shapes under them.
+                match skip.first() {
+                    Some(QuerySegment::Key(sk)) if sk.as_str() == k.as_str() => {
+                        shape_walk(val, &skip[1..], out);
+                    }
+                    _ => shape_walk_all(val, out),
+                }
+                out.push(',');
+            }
+            out.push('}');
+        }
+        Value::Sequence(s) => {
+            out.push('[');
+            for (i, val) in s.iter().enumerate() {
+                match skip.first() {
+                    Some(QuerySegment::Index(si)) if *si == i => {
+                        shape_walk(val, &skip[1..], out);
+                    }
+                    _ => shape_walk_all(val, out),
+                }
+                out.push(',');
+            }
+            out.push(']');
+        }
+        _ => out.push('_'),
+    }
+}
+
+/// Shape of a subtree with nothing elided.
+fn shape_walk_all(v: &Value, out: &mut String) {
+    match v {
+        Value::Mapping(m) => {
+            out.push('{');
+            for (k, val) in m {
+                out.push_str(k.as_str());
+                out.push(':');
+                shape_walk_all(val, out);
+                out.push(',');
+            }
+            out.push('}');
+        }
+        Value::Sequence(s) => {
+            out.push('[');
+            for val in s {
+                shape_walk_all(val, out);
+                out.push(',');
+            }
+            out.push(']');
+        }
+        _ => out.push('_'),
+    }
 }
 
 /// The typed value at `segments`, walking mappings by key and sequences
@@ -472,4 +431,58 @@ pub(super) fn child_path_of(mapping_path: &str, key: &str) -> String {
     let mut path = mapping_path.to_owned();
     push_key(&mut path, key);
     path
+}
+
+/// The container at `path` in `value`; the empty path is the root.
+fn container_at<'v>(value: &'v Value, path: &str) -> Option<&'v Value> {
+    if path.is_empty() {
+        Some(value)
+    } else {
+        path_value(value, path)
+    }
+}
+
+impl ContainerBefore {
+    /// The pre-edit fingerprint of `container`, when its kind matches
+    /// the growth the insert promises.
+    fn of(growth: &InsertGrowth<'_>, container: &Value) -> Option<Self> {
+        match (growth, container) {
+            (InsertGrowth::SeqPlusOne, Value::Sequence(s)) => Some(Self::Seq(s.len())),
+            (InsertGrowth::MapEntry(_), Value::Mapping(m)) => {
+                Some(Self::Map(m.keys().map(|k| k.as_str().to_owned()).collect()))
+            }
+            _ => None,
+        }
+    }
+}
+
+/// Whether the container grew by exactly the one entry the insert
+/// promised.
+fn grown_exactly(
+    growth: &InsertGrowth<'_>,
+    before: &ContainerBefore,
+    after_container: Option<&Value>,
+) -> bool {
+    match (growth, before, after_container) {
+        (InsertGrowth::SeqPlusOne, ContainerBefore::Seq(n), Some(Value::Sequence(s))) => {
+            s.len() == n + 1
+        }
+        (InsertGrowth::MapEntry(key), ContainerBefore::Map(keys), Some(Value::Mapping(m))) => {
+            // Expected: the pre-edit keys plus `key`.
+            // Already-present covers the `<<`-override insert,
+            // which replaces an inherited value without
+            // growing the typed view. Order-insensitive: where
+            // a merge places its inherited keys is the
+            // loader's business, not this oracle's.
+            let mut expected: Vec<&str> = keys.iter().map(String::as_str).collect();
+            if !expected.contains(key) {
+                expected.push(key);
+            }
+            let mut after: Vec<&str> = m.keys().map(|k| k.as_str()).collect();
+            expected.sort_unstable();
+            after.sort_unstable();
+            expected == after
+        }
+        _ => false,
+    }
 }

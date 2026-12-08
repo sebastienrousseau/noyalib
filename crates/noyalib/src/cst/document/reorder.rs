@@ -76,6 +76,26 @@ impl Document {
             return Ok(());
         }
 
+        let [(range_i, into_i), (range_j, into_j)] = self.swap_edits(path, i, j)?;
+
+        // Integrity oracle: the old value with items i and j exchanged.
+        let expected = {
+            let cache = self.cache.borrow();
+            let (value, _) = cache.as_ref().expect("ensure_cache populated");
+            expected_after_swap(value, &segments, i, j, path)?
+        };
+
+        self.splice_swap(
+            path,
+            (i, j),
+            [(range_i, into_i.as_str()), (range_j, into_j.as_str())],
+            &expected,
+        )
+    }
+
+    /// The two edits that exchange items `i` and `j`: each range and the
+    /// text it receives.
+    fn swap_edits(&self, path: &str, i: usize, j: usize) -> Result<[((usize, usize), String); 2]> {
         let (pi, pj) = (item_child_path(path, i), item_child_path(path, j));
         let span_i = self.span_at(&pi).ok_or_else(|| {
             Error::Parse(format!("swap_items: could not locate item {i} of `{path}`"))
@@ -109,21 +129,25 @@ impl Document {
                 self.source()[span_i.0..span_i.1].to_string(),
             ),
         };
+        Ok([(range_i, into_i), (range_j, into_j)])
+    }
 
-        // Integrity oracle: the old value with items i and j exchanged.
-        let expected = {
-            let cache = self.cache.borrow();
-            let (value, _) = cache.as_ref().expect("ensure_cache populated");
-            expected_after_swap(value, &segments, i, j, path)?
-        };
-
+    /// Apply both edits of [`Self::swap_items`], then require the
+    /// document to re-parse to `expected`. Any failure restores it.
+    fn splice_swap(
+        &mut self,
+        path: &str,
+        (i, j): (usize, usize),
+        [(range_i, into_i), (range_j, into_j)]: [((usize, usize), &str); 2],
+        expected: &Value,
+    ) -> Result<()> {
         let snapshot = self.clone();
         // Replace the *later* range first so the earlier range's byte
         // offsets stay valid for the second splice.
         let (lo, hi, lo_text, hi_text) = if range_i.0 < range_j.0 {
-            (range_i, range_j, &into_i, &into_j)
+            (range_i, range_j, into_i, into_j)
         } else {
-            (range_j, range_i, &into_j, &into_i)
+            (range_j, range_i, into_j, into_i)
         };
         for (span, text) in [(hi, hi_text), (lo, lo_text)] {
             if let Err(e) = self.replace_span(span.0, span.1, text) {
@@ -141,7 +165,7 @@ impl Document {
                  unable to re-parse ({e}); the document was left unchanged"
             )));
         }
-        if oracle_rejects(&self.as_value(), &expected) {
+        if oracle_rejects(&self.as_value(), expected) {
             *self = snapshot;
             return Err(Error::Parse(format!(
                 "swap_items: swapping items {i} and {j} of `{path}` failed the integrity \
