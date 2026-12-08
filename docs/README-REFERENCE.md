@@ -569,11 +569,11 @@ variant for callers that already know the alias's source position.
 
 ## Ecosystem comparison
 
-`noyalib` is the only Rust YAML implementation that **passes
-all 406 active YAML 1.2 Test Suite cases under strict
-comparison** and ships a lossless CST, native LSP, MCP server,
-WASM bundle, JSON Schema validator, and schema-driven autofix
-in one workspace.
+`noyalib` **passes all 406 active YAML 1.2 Test Suite cases
+under strict comparison in CI**, and ships a lossless CST,
+native LSP, MCP server, WASM bundle, JSON Schema validator, and
+schema-driven autofix built on one parser. Other crates' suite
+results are not reproduced here.
 
 The full feature matrix — every row, every column, with the
 reading-the-table notes — lives at
@@ -587,7 +587,7 @@ Quick orientation:
 | `serde_yaml` 0.9 | (archived 2024-03) | unmaintained |
 | `serde_yml`, `serde-yaml-ng`, `serde-norway`, `yaml_serde` | yes (path rename) | no streaming deser, no CST, no LSP / MCP / WASM, no JSON Schema |
 | `serde-yaml-bw` | no (breaking 2.x) | no LSP / MCP / WASM, no JSON Schema |
-| `serde-saphyr` | no (no `Value` DOM) | no `Value` DOM, no CST, no LSP / MCP / WASM |
+| `serde-saphyr` 3.0 | no (own API) | shares `miette` / `garde` / `validator` / `figment` / `include`; CST, LSP / MCP / WASM not verified (see [`COMPARISON.md`](COMPARISON.md)) |
 | `yaml-spanned` | no (read-only) | no serializer, no CST, no LSP / MCP / WASM |
 
 Per-crate migration guides at

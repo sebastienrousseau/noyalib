@@ -208,6 +208,11 @@ for g in scripts/check-*.sh; do
     fi
 done
 
+# The release-signer gate must accept a listed key and reject an unlisted
+# (revoked) key or another principal (ADR-0021).
+if gate_out="$(./scripts/test-tag-signature-gate.sh 2>&1)"; then ok; else
+    printf '%s\n' "$gate_out" >&2; bad "tag-signature gate self-test"; fi
+
 # Historical evidence must describe real tests at the requested source SHA.
 if python3 scripts/tests/test_historical_test_status.py; then ok; else bad "historical test status publisher"; fi
 if python3 scripts/tests/test_ecosystem_coverage.py; then ok; else bad "ecosystem coverage measurement"; fi

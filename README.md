@@ -55,9 +55,9 @@
 
 ## Development version
 
-This branch prepares unreleased v0.0.65. Versioned Cargo examples target
-that release; use an already published version for registry installation
-until it ships.
+Versioned Cargo examples target v0.0.65, the latest release. `main` may
+carry changes listed under *Unreleased* in the [changelog](CHANGELOG.md);
+they reach crates.io with the next release.
 
 ## Install
 
@@ -178,8 +178,8 @@ trade-offs and the evidence behind each cell are documented separately.
 | :--- | :---: | :---: | :---: |
 | **noyalib** | Yes | Yes | 406 active cases gated |
 | `serde_yaml` | Yes | No | Archived |
-| `serde-saphyr` | Yes, without a `Value` DOM | No | Partial |
-| `yaml-spanned` | Read-only | No | Partial |
+| `serde-saphyr` | Yes | Not verified | Not reproduced here |
+| `yaml-spanned` | Read-only | No | Not reproduced here |
 
 See [`docs/COMPARISON.md`](docs/COMPARISON.md) for the evidence and complete matrix.
 

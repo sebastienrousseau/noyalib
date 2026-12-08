@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 Noyalib. All rights reserved.
 
+use super::key::TypedKeyDeserializer;
 use crate::error::{Error, Result};
 use crate::prelude::f64_fract;
 use crate::prelude::*;
@@ -745,13 +746,13 @@ impl<'de> serde_core::de::MapAccess<'de> for ValueMapAccess<'de> {
             Some((key, value)) => {
                 self.value = Some(value);
                 let de = self.child_de(value);
-                // A key the loader canonicalised reads as written, as on
-                // the streaming path; a `Value` keeps the canonical form.
-                let text = self
-                    .span_ctx
-                    .and_then(|ctx| ctx.key_text(key))
-                    .unwrap_or(key.as_str());
-                let key_de = serde_core::de::value::StrDeserializer::<'de, Error>::new(text);
+                // A plain null, bool or number key reads as written for a
+                // string target and as its scalar otherwise, as on the
+                // streaming path; a `Value` keeps the canonical form.
+                let key_de = match self.span_ctx.and_then(|ctx| ctx.key_text(key)) {
+                    Some(written) => TypedKeyDeserializer::scalar(written, key),
+                    None => TypedKeyDeserializer::text(key),
+                };
                 de.wrap_err(seed.deserialize(key_de).map(Some))
             }
             None => Ok(None),

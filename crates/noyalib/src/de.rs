@@ -22,6 +22,7 @@ use std::io;
 
 mod config;
 mod deserializer;
+mod key;
 pub use config::{
     DuplicateKeyPolicy, MergeKeyPolicy, NonScalarKeyPolicy, ParserConfig, ParserLimits,
     ParserProfile, RequireIndent, YamlVersion,

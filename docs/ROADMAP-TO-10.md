@@ -3,6 +3,37 @@
 
 # Ecosystem assessment and road to 10/10
 
+## Assessment at v0.0.65, 2026-12-08
+
+This section re-scores the core library at commit `dccbae3` (v0.0.65 plus
+the release-signer change, #555) in five categories. It replaces the
+eleven-category, six-repository matrix as the current score; the
+2026-11-10 assessment below stays as the baseline it was measured against.
+The satellites are re-scored when their v0.0.65 releases land.
+[PLAN.md](PLAN.md) holds the work order; its task IDs appear in the last
+column.
+
+| Category | Score | Primary bottleneck | Key unlock for 10/10 | Tasks |
+|---|:---:|---|---|---|
+| Architecture and features | 7 | `cst/document.rs` is 7,413 lines against a 500-line ceiling; three-loader parity is enforced case by case; query and edit languages are bespoke | Split the CST editor; one differential parity oracle; RFC 9535 query and RFC 6902 patch | A1, A2, A3, A4 |
+| Performance | 6 | Published speedups are relative and undated; the 2026-11-10 baseline measured 24 to 35% noise; no deterministic regression gate | Instruction-count gate in CI and absolute MB/s with corpus hashes | P-gate, P-borrow |
+| Security and supply chain | 8 | The release signer set widened to three keys with no recorded policy, and at most one key is confirmed hardware-backed; no VEX output | ADR-0021 with hardware-backed keys only; OpenVEX per release; independent audit | S-key, S-VEX, S2, G1 |
+| Verification | 8 | No mutation testing behind 95% line coverage; the 31-target sustained fuzz campaign has no complete final-source receipt | `cargo-mutants` on the parser, budgets and CST edits; scheduled fuzzing with CI-produced receipts | V-mut, Q2, C1 |
+| Product, developer experience and observability | 6 | The LSP lacks completion and symbols; competitor comparison was stale; 39 MB of evidence in `docs/`; no parse telemetry | Schema-driven completion; agent-safe patch tool; `tracing` feature and `ParseStats` | LSP-C, A4, O1, D-evidence |
+
+**Evidence used.** File sizes and the line count of `cst/document.rs`
+were measured at `dccbae3`. Release dates and versions come from crates.io
+on 2026-12-08. The noise figures are from the 2026-11-10 performance
+receipt. The LSP's advertised capabilities were read from its
+`initialize` response handler. No new benchmark, mutation or fuzz campaign
+was run for this re-score.
+
+**What still holds every category below 10.** Independent review (G1)
+remains open, as in the baseline. The plan now accepts a funded
+third-party audit as meeting it.
+
+## Baseline assessment, 2026-11-10
+
 Assessed **2026-11-10**, against the six clean `main` snapshots below.
 This replaces the v0.0.21 assessment. Scores describe engineering maturity
 within each repository's documented role. They are judgement informed by

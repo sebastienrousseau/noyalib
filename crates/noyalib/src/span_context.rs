@@ -65,10 +65,11 @@ pub struct SpanContext {
     /// Line and character index over `source`, built on first use and
     /// shared by every context over the same source.
     lines: SharedLineIndex,
-    /// Mapping keys the loader stored in canonical form (`0x1F` as
-    /// "31", `~` as "null"), by the key's address in the value tree, to
-    /// the source range of the key as written. A typed target reads the
-    /// written text, as it does on the streaming path.
+    /// Plain mapping keys that resolve to a null, bool or number (`1`,
+    /// `0x1F` stored as "31", `~` stored as "null"), by the key's
+    /// address in the value tree, to the source range of the key as
+    /// written. A string target reads the written text and any other
+    /// target the resolved scalar, as on the streaming path.
     key_texts: FxHashMap<usize, (usize, usize)>,
     /// A failed node belongs to this deserialization on alloc-only targets.
     #[cfg(not(feature = "std"))]
@@ -124,14 +125,15 @@ impl SpanContext {
     }
 
     /// Record, for every mapping in `value`, the written text of each
-    /// key the loader canonicalised; see [`Self::key_text`].
+    /// plain null, bool or number key; see [`Self::key_text`].
     pub(crate) fn with_key_texts(mut self, value: &Value, tree: &SpanTree) -> Self {
         walk_keys(value, tree, &self.source, &mut self.key_texts);
         self
     }
 
-    /// The source text of `key` when the loader stored it in canonical
-    /// form, borrowed from the context's source.
+    /// The source text of `key` when it is a plain null, bool or number
+    /// scalar, borrowed from the context's source. `None` for a string
+    /// key, quoted or plain.
     pub(crate) fn key_text(&self, key: &String) -> Option<&str> {
         let addr = core::ptr::from_ref(key) as usize;
         let &(start, end) = self.key_texts.get(&addr)?;
@@ -356,8 +358,8 @@ fn walk(value: &Value, tree: &SpanTree, map: &mut FxHashMap<usize, (usize, usize
     }
 }
 
-/// Walk `value` and `tree` together, recording each mapping key whose
-/// written text differs from the stored key only by canonicalisation.
+/// Walk `value` and `tree` together, recording each mapping key written
+/// as a plain null, bool or number scalar.
 fn walk_keys(
     value: &Value,
     tree: &SpanTree,
@@ -385,7 +387,7 @@ fn walk_keys(
                 if anchored_empty {
                     let _ = out.insert(core::ptr::from_ref(k) as usize, (end, end));
                 } else if let Some((offset, written)) = written.map(written_key_text)
-                    && is_canonicalised_plain_key(k, written)
+                    && is_plain_scalar_key(k, written)
                 {
                     // Keep consumed separation and an anchor property out
                     // of typed key text without changing diagnostic spans.
@@ -432,9 +434,8 @@ fn written_key_text(text: &str) -> (usize, &str) {
 /// True when `written` is a bare plain scalar the loader stored as the
 /// canonical spelling `key` of a null, bool or number, once its
 /// properties are skipped. Quoted, aliased and multi-line keys never
-/// qualify, and a key whose text was kept as written has nothing to
-/// restore.
-fn is_canonicalised_plain_key(key: &str, written: &str) -> bool {
+/// qualify: their text is a string.
+fn is_plain_scalar_key(key: &str, written: &str) -> bool {
     let canonical_scalar = matches!(key, "null" | "true" | "false" | "nan" | "inf" | "-inf")
         || key.parse::<i64>().is_ok()
         || key.parse::<u64>().is_ok()
@@ -443,7 +444,7 @@ fn is_canonicalised_plain_key(key: &str, written: &str) -> bool {
         || (written.trim() == written
             && !written.contains(['\n', '\r', '#'])
             && !written.starts_with(['\'', '"', '!', '&', '*', '|', '>', '%', '@', '`', '[', '{']));
-    canonical_scalar && bare && written != key && (!written.is_empty() || key == "null")
+    canonical_scalar && bare && (!written.is_empty() || key == "null")
 }
 
 #[cfg(all(test, feature = "std"))]
