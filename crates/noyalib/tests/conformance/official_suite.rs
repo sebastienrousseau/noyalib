@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 /// Decodes the markers used in the YAML test suite to represent
 /// special characters. The full marker alphabet is documented at
 /// <https://github.com/yaml/yaml-test-suite/blob/main/CONTRIBUTING.md>.
-fn decode_test_suite_markers(input: &str) -> String {
+pub(super) fn decode_test_suite_markers(input: &str) -> String {
     let mut out = String::new();
     let mut chars = input.chars().peekable();
     while let Some(c) = chars.next() {
@@ -167,16 +167,16 @@ const SKIP_LIST: &[(&str, &str)] = &[
 
 #[derive(Debug)]
 #[allow(dead_code)]
-struct TestCase {
-    id: String,
+pub(super) struct TestCase {
+    pub(super) id: String,
     name: String,
-    yaml: String,
-    should_fail: bool,
+    pub(super) yaml: String,
+    pub(super) should_fail: bool,
     json: Option<String>,
     tags: String,
 }
 
-fn load_test_suite(dir: &Path) -> Vec<TestCase> {
+pub(super) fn load_test_suite(dir: &Path) -> Vec<TestCase> {
     let mut cases = Vec::new();
 
     for entry in fs::read_dir(dir).expect("test suite directory not found") {
