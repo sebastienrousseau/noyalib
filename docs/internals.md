@@ -35,7 +35,7 @@ likely to cost something. The `benches/` directory measures them.
 
 ## Module map
 
-77 modules.
+78 modules.
 
 | Module | Lines | Purpose |
 | --- | --- | --- |
@@ -62,8 +62,9 @@ likely to cost something. The `benches/` directory measures them.
 | `cst/mod.rs` | 145 | Side-table CST (concrete syntax tree) for lossless round-tripping. |
 | `cst/syntax.rs` | 135 | Syntax-kind tags for green-tree nodes and tokens. |
 | `de/config.rs` | 1470 | Parser configuration types. |
-| `de/deserializer.rs` | 1061 | The serde `Deserializer` over a `&Value` and its access types. |
-| `de.rs` | 1305 | YAML Deserialization. |
+| `de/deserializer.rs` | 1062 | The serde `Deserializer` over a `&Value` and its access types. |
+| `de/key.rs` | 158 | Map keys on the AST path, read the way the streaming path reads them. |
+| `de.rs` | 1306 | YAML Deserialization. |
 | `diagnostic.rs` | 447 | Framework-neutral structured diagnostics and optional `miette` bridges. |
 | `doc_boundary.rs` | 360 | Workspace-private `---` document-boundary scanner. |
 | `document.rs` | 518 | Multi-document YAML loading. |
@@ -85,7 +86,7 @@ likely to cost something. The `benches/` directory measures them.
 | `parser/mod.rs` | 111 | Native YAML 1.2 parser. |
 | `parser/scanner/ascii.rs` | 85 | Word-at-a-time screen for printable ASCII, the fast path of the |
 | `parser/scanner/block_scalars.rs` | 403 | Literal and folded block scalar scanning for the YAML scanner, as a |
-| `parser/scanner/scalars.rs` | 1093 | Scalar scanning for the YAML scanner: plain, single/double-quoted |
+| `parser/scanner/scalars.rs` | 1119 | Scalar scanning for the YAML scanner: plain, single/double-quoted |
 | `parser/scanner.rs` | 3026 | YAML 1.2 lexical scanner. |
 | `path.rs` | 1101 | Path tracking for YAML structure locations. |
 | `policy.rs` | 285 | Pluggable parser policies for "Safe YAML" enforcement. |
@@ -96,13 +97,13 @@ likely to cost something. The `benches/` directory measures them.
 | `schema_validate.rs` | 1010 | JSON Schema 2020-12 validation against a parsed [`crate::Value`]. |
 | `ser.rs` | 2569 | YAML serialization. |
 | `simd.rs` | 1554 | SIMD-friendly structural-scanning primitives. |
-| `span_context.rs` | 486 | Source context for typed deserialization and `Spanned<T>` locations. |
+| `span_context.rs` | 487 | Source context for typed deserialization and `Spanned<T>` locations. |
 | `spanned.rs` | 291 | Source location tracking for deserialized values. |
 | `streaming.rs` | 2432 | Stream typed values directly from parser events; materialize only on fallback. |
 | `sval_adapter.rs` | 443 | `sval` adapter — stream noyalib values through any |
 | `tag_registry.rs` | 215 | Streaming-path registry for custom YAML tag pass-through. |
 | `tokio_async.rs` | 831 | Native async YAML parsing for [`tokio`](https://tokio.rs) |
-| `validated.rs` | 262 | Declarative validation via [`garde`] or [`validator`]. |
+| `validated.rs` | 264 | Declarative validation via [`garde`] or [`validator`]. |
 | `validated_miette.rs` | 265 | [`Spanned<T>`] + `garde` / `validator` → `miette::Report` |
 | `value/arbitrary_impls.rs` | 150 | [`arbitrary::Arbitrary`] for the public value types, behind the |
 | `value/convert.rs` | 237 | `From<T> for Value` conversions and `Index`/`IndexMut`. |
@@ -135,7 +136,7 @@ likely to cost something. The `benches/` directory measures them.
 | `include` | — | `!include` directive — post-parse walk that consults a user-supplied `crate::include::IncludeResolver` for every `Value::Tagged(!include, _)` node and substitutes the resolved content in-place. Pairs with `max_include_depth` for cycle bounding. Off by default so callers who never see `!include` scalars pay zero compile cost. |
 | `include_fs` | `include`, `std`, `dep:rustix` | Filesystem-backed `crate::include::SafeFileResolver` (root sandbox, symlink policy). Implies `include` + `std`. |
 | `garde` | `dep:garde` | — |
-| `validator` | `dep:validator` | — |
+| `validator` | `dep:validator`, `dep:url` | — |
 | `wasm-opt` | — | — |
 | `noyavalidate` | `std`, `miette`, `miette/fancy`, `validate-schema` | — |
 | `compat-serde-yaml` | `lossless-u64` | Drop-in surface compatible with `serde_yaml` 0.9. Adds the `noyalib::compat::serde_yaml` module with name-for-name re-exports and the `Error` parity needed for logic-transparent migration — every type the shim exposes is a noyalib-native type, not a re-export of the archived upstream crate. Off by default so users who do not need migration help do not see the extra surface. The shim needs `lossless-u64` for its integer-precision contract (`u64::MAX` survives the serde_json path exactly, as upstream). |
