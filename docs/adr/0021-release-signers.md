@@ -3,8 +3,7 @@
 
 # 0021. Name every release signer and keep them hardware-backed
 
-- **Status:** proposed; accepted once the signer set holds only
-  hardware-backed keys
+- **Status:** accepted (2026-12-08, when the two file keys were retired)
 - **Date:** 2026-12-08
 - **Authors:** Noyalib contributors
 
@@ -37,8 +36,6 @@ release signers. This table must list the same keys:
 
 | Key | Fingerprint | Algorithm | Private key storage | Added |
 |---|---|---|---|---|
-| `rousseau-mb-neo` | `SHA256:f6FG+guRNtT3R36oQFS4oWCx1d10nm+BoaIL3Tkh1r4` | ssh-ed25519 | File on the MacBook Neo (reported; unconfirmed) | v0.0.30 |
-| `rousseau-geekom-cachyos` | `SHA256:6ikFVl77+EMgfPWWJIlHX5RFh3JMONgPABu/dT6nir8` | ssh-ed25519 | Unconfirmed | v0.0.65 (#555) |
 | `rousseau-mbp-m1 secretive` | `SHA256:E8VFg7zUrf3pMgAPafOXFtBpelCHBVPgSSWlShv+XRs` | ecdsa-sha2-nistp256 | Secure Enclave via Secretive | v0.0.65 (#555) |
 
 Each line uses the principal `sebastienrousseau@users.noreply.github.com`
@@ -47,10 +44,21 @@ principal is rejected.
 
 **Hardware only.** A key added from now on must be non-exportable:
 Secure Enclave (Secretive), a TPM-backed agent, or a FIDO `sk-ssh-ed25519`
-key. File keys already in the set stay until their machine has a
-hardware-backed replacement. The replacement is added first, and the
-file key is removed in a later pull request. This ADR moves to accepted
-when the table shows no file keys.
+key. A machine that needs to sign releases enrols its own hardware key
+through the steps below.
+
+**Retired keys.** These two signed earlier releases and are no longer
+accepted on any commit from the retirement onwards. Both are
+`ssh-ed25519`, an algorithm neither the Secure Enclave nor a FIDO token
+produces, so both are file keys:
+
+| Key | Fingerprint | Signed | Retired |
+|---|---|---|---|
+| `rousseau-mb-neo` | `SHA256:f6FG+guRNtT3R36oQFS4oWCx1d10nm+BoaIL3Tkh1r4` | v0.0.30 to v0.0.64 | after v0.0.65 |
+| `rousseau-geekom-cachyos` | `SHA256:6ikFVl77+EMgfPWWJIlHX5RFh3JMONgPABu/dT6nir8` | none | after v0.0.65 |
+
+Retirement is not compromise. The keys stay registered on the GitHub
+account so the commits they signed keep showing as verified.
 
 **Adding a key.** One pull request against core:
 
@@ -89,8 +97,10 @@ principal are all rejected. It also checks that every pinned line parses.
   longer enough to forge a release.
 - **Negative:** Every change to the signer set costs six pull requests:
   core, then a pin bump in each satellite. A hardware key ties
-  releasing to the physical machine, so losing it without a second
-  enrolled key blocks releases until a new key lands through review.
+  releasing to the physical machine. With one key in the set, losing
+  the M1 blocks releases until a new key lands through review. A second
+  hardware key, such as a FIDO token kept offline, removes that single
+  point of failure.
 - **Neutral:** The table repeats data held in the workflow. The
   self-test prints fingerprints so the two can be compared in review.
   It does not fail when they drift.
