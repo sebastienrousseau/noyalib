@@ -20,6 +20,9 @@ name: shared / Verify release tag signature
 # On any other ref (a workflow_dispatch dry run) the job succeeds
 # without checking, so callers can `needs:` it unconditionally.
 #
+# The signer set and its rules are ADR-0021 (docs/adr/0021-release-
+# signers.md); scripts/test-tag-signature-gate.sh exercises this file.
+#
 # Rotating the release key: add the new key to `allowed-signers`
 # below, bump every caller's pin, then remove the old key. A tag runs
 # the workflow file of the commit it points at, so a key added here
