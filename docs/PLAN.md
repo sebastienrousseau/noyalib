@@ -133,12 +133,12 @@ These are estimates, not release dates.
 
 ## Decisions for the maintainer
 
-- **Business model.** Proposed in
-  [ADR-0022](adr/0022-open-core-boundary.md): every shipped crate and
-  feature stays `MIT OR Apache-2.0` for good. Support, compliance
-  evidence and policy or schema packs may be sold, each only once a
-  customer asks for it. The open crates gain no hooks for a paid layer.
-  The maintainer accepts or amends the ADR.
+- **Business model.** **Decided** in
+  [ADR-0022](adr/0022-open-core-boundary.md) (accepted 2026-12-09):
+  every shipped crate and feature stays `MIT OR Apache-2.0` for good.
+  Support, compliance evidence and policy or schema packs may be sold,
+  each only once a customer asks for it. The open crates gain no hooks
+  for a paid layer.
 - **Product scope of P2.** A3, A4, LSP-C and O1 add public API or
   features, so each needs an accepted ADR before implementation. The
   2026-11-10 assessment treated query tools and new MCP capabilities as

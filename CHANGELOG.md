@@ -85,6 +85,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Documentation
 
+- ADR-0022 (open-core boundary) is accepted.
 - `PLAN.md` is rewritten at v0.0.65: each previous task is kept, changed
   or cut, and new work is ordered P0 to P2 with a done-condition each.
   `ROADMAP-TO-10.md` adds a five-category core score at v0.0.65 above the

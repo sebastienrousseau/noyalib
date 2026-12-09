@@ -3,7 +3,7 @@
 
 # 0022. Keep every shipped crate open; sell support and evidence, not features
 
-- **Status:** proposed
+- **Status:** accepted (2026-12-09)
 - **Date:** 2026-12-08
 - **Authors:** Noyalib contributors
 
