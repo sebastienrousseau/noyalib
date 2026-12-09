@@ -70,7 +70,7 @@ These are estimates, not release dates.
 
 | ID | Change | Done when | Effort; status |
 |---|---|---|---|
-| S-key | [ADR-0021](adr/0021-release-signers.md): name every release signer, its storage and the add/remove procedure; new keys hardware-backed. `scripts/test-tag-signature-gate.sh` runs the workflow's own verification step against throwaway keys. | ADR merged; self-test in the Gate-scripts contract job; the signer table states each key's storage; file-backed keys replaced, then removed in a later PR | S; this change |
+| S-key | [ADR-0021](adr/0021-release-signers.md): name every release signer, its storage and the add/remove procedure; new keys hardware-backed. `scripts/test-tag-signature-gate.sh` runs the workflow's own verification step against throwaway keys. | **Done.** ADR-0021 accepted; the two `ssh-ed25519` file keys are retired and the Secure Enclave key is the only signer. Open: enrol a second hardware key so losing the M1 does not block releases | S |
 | D-refresh | Bring PLAN, ROADMAP-TO-10, COMPARISON and the migration guides to v0.0.65; remove exclusivity claims this repository cannot reproduce. | Every competitor cell sourced and dated, or marked unverified; docs gates pass | S; this change |
 | D-evidence | Move `docs/evidence/*.tar.gz` and the dated `docs/ecosystem-*.json` receipts out of the tree: attach them to a GitHub release and link them. | `docs/` under 5 MB; every link resolves; `ecosystem-candidate.yml` and the scorecard scripts read the new locations | M; open |
 | S-VEX | When an advisory matches a crate in any lockfile and is shown not to affect noyalib, publish an OpenVEX statement with the release instead of adding an ignore to `deny.toml` or `.cargo/audit.toml`. Today both ignore lists are empty, so there is nothing to state. A vulnerability-handling timeline in `SECURITY.md` aligned with the EU Cyber Resilience Act is a maintainer decision: it is a public commitment, and the open-source steward dates still need confirming against the primary text. | The first such advisory ships with a `.vex.json` that validates against the OpenVEX schema; the `SECURITY.md` wording is accepted by the maintainer | S; waiting on its trigger and a decision |
@@ -133,18 +133,25 @@ These are estimates, not release dates.
 
 ## Decisions for the maintainer
 
-- **Business model.** Not defined. A4 and LSP-C give a natural boundary:
-  library, CLI, LSP and MCP open; schema and policy packs, edit audit
-  logs and compliance evidence bundles with support as a possible paid
-  layer.
+- **Business model.** Proposed in
+  [ADR-0022](adr/0022-open-core-boundary.md): every shipped crate and
+  feature stays `MIT OR Apache-2.0` for good. Support, compliance
+  evidence and policy or schema packs may be sold, each only once a
+  customer asks for it. The open crates gain no hooks for a paid layer.
+  The maintainer accepts or amends the ADR.
 - **Product scope of P2.** A3, A4, LSP-C and O1 add public API or
   features, so each needs an accepted ADR before implementation. The
   2026-11-10 assessment treated query tools and new MCP capabilities as
   optional proposals; this plan proposes them, it does not decide them.
-- **G1 route.** Whether a funded third-party audit satisfies independent
-  review.
-- **serde-saphyr 3.0 in `crates/noyalib-compare`.** The bump adds
-  `granit-parser`, `zmij` and other crates that need cargo-vet audits.
+- **G1 route.** Decided: a funded third-party audit satisfies
+  independent review, with OSTIF as the first application and
+  OpenSSF Alpha-Omega as the second. The audit covers the parser and
+  loaders, CST edits, and release integrity (ADR-0021). G1 closes when
+  the report is public and its findings are fixed or tracked.
+- **serde-saphyr 3.0 in `crates/noyalib-compare`.** Decided: bump.
+  The comparison docs cite 3.0, so benchmarking against 2.x would
+  understate the competitor. The new crates are audited or exempted
+  in `supply-chain/` in the same change.
 
 ## Verification commands and evidence policy
 
