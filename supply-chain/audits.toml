@@ -157,6 +157,12 @@ who = "Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
 criteria = "safe-to-deploy"
 delta = "1.0.228 -> 1.0.229"
 
+[[audits.serde]]
+who = "Claude Code (claude-opus-5-5)"
+criteria = "safe-to-deploy"
+delta = "1.0.229 -> 1.0.230"
+notes = "Reviewed the full packaged source delta (1.0.229 was yanked upstream). Mirrors serde_core: rust-version rises from 1.56 to 1.71 and build.rs drops the cfg probes for pre-1.71 compilers (no_core_cstr, no_std_atomic, no_std_atomic64, no_target_has_atomic, no_serde_derive), with the matching cfg branches removed. Also inlined format arguments, an Option::is_some_and call, and a deprecation attribute on a no-op macro. Otherwise build.rs is unchanged: it still runs $RUSTC --version, writes its generated private.rs into OUT_DIR, and prints cfg lines. No unsafe code, IO, environment, process or network access added. Dependencies move in lockstep (serde_core =1.0.230)."
+
 [[audits.serde-saphyr]]
 who = "Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
 criteria = "safe-to-run"
@@ -185,10 +191,22 @@ who = "Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
 criteria = "safe-to-deploy"
 delta = "1.0.228 -> 1.0.229"
 
+[[audits.serde_core]]
+who = "Claude Code (claude-opus-5-5)"
+criteria = "safe-to-deploy"
+delta = "1.0.229 -> 1.0.230"
+notes = "Reviewed the full packaged source delta (1.0.229 was yanked upstream). rust-version rises from 1.56 to 1.71; build.rs drops the cfg probes for pre-1.71 compilers, and the cfg branches that used them are removed, so the std and target_has_atomic paths are now unconditional. Also inlined format arguments and removal of the unstable never_type feature gate. Otherwise build.rs is unchanged: it still runs $RUSTC --version, writes its generated private.rs into OUT_DIR, and prints cfg lines. No unsafe code, IO, environment, process or network access added. Dependency moves in lockstep (serde_derive =1.0.230)."
+
 [[audits.serde_derive]]
 who = "Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
 criteria = "safe-to-deploy"
 delta = "1.0.228 -> 1.0.229"
+
+[[audits.serde_derive]]
+who = "Claude Code (claude-opus-5-5)"
+criteria = "safe-to-deploy"
+delta = "1.0.229 -> 1.0.230"
+notes = "Reviewed the full packaged source delta (1.0.229 was yanked upstream). Two removals of #[automatically_derived] on generated inherent impls (serde-rs/serde#3133) plus version strings. No other change."
 
 [[audits.smallvec]]
 who = "Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
