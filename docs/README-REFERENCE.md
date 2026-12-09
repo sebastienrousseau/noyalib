@@ -625,7 +625,8 @@ the remaining four competitors.)
 
 `noyalib` is faster than **every other pure-Rust YAML library on
 every deserialize fixture measured**. Speedup ranges across the four
-competitors above: **1.69×–2.00×** vs `serde-saphyr`,
+competitors above: **1.69×–2.00×** vs `serde-saphyr` (measured on 2.x; serde-saphyr 3.0
+does not narrow it, see [BENCHMARKS.md](BENCHMARKS.md)),
 **1.42×–1.84×** vs `serde_yaml_ng`,
 **1.38×–1.74×** vs `yaml-spanned`, **1.11×–1.36×** vs `yaml-rust2`.
 Serialize is **3.00×–4.34×** ahead of `serde_yaml_ng`.
