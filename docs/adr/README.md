@@ -43,7 +43,8 @@ reference back. Nothing is silently rewritten.
 | [0018](./0018-portable-float-math.md) | Keep portable float math independent of runtime dependencies | accepted |
 | [0019](./0019-typed-mapping-duplicate-identity.md) | Settle typed mapping duplicate-key identity | proposed |
 | [0020](./0020-enforce-complete-name-bounds.md) | Enforce complete tag and anchor name bounds | proposed |
-| [0021](./0021-release-signers.md) | Name every release signer and keep them hardware-backed | proposed |
+| [0021](./0021-release-signers.md) | Name every release signer and keep them hardware-backed | accepted |
+| [0022](./0022-open-core-boundary.md) | Keep every shipped crate open; sell support and evidence, not features | proposed |
 
 ## When to add an ADR
 

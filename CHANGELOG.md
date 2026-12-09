@@ -16,6 +16,14 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   workflow's own verification step against throwaway keys, so an
   unlisted (revoked) key or a different principal is shown to fail on
   every CI run.
+- The two file-backed release keys are retired: the MacBook Neo key
+  `rousseau-mb-neo` (SHA256:f6FG…1r4), which signed v0.0.30 to v0.0.64,
+  and the CachyOS key `rousseau-geekom-cachyos` (SHA256:6ikF…nir8).
+  Both are `ssh-ed25519`, which no Secure Enclave or FIDO token
+  produces, so both were files on disk. Release tags now verify only
+  against the MacBook Pro M1 Secure Enclave key. Tags already published
+  keep verifying against the list pinned at their own commit. ADR-0021
+  is accepted.
 
 ### Fixed
 
