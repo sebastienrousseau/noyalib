@@ -186,7 +186,7 @@ where
 /// here. The check returns `false` for any other `T`, including
 /// `Spanned<Value>` and `Vec<Value>` (where the outer wrapper has
 /// a distinct `TypeId`).
-fn is_value_target<T: 'static + ?Sized>() -> bool {
+pub(crate) fn is_value_target<T: 'static + ?Sized>() -> bool {
     use core::any::TypeId;
     TypeId::of::<T>() == TypeId::of::<Value>()
 }

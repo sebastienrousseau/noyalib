@@ -35,7 +35,7 @@ likely to cost something. The `benches/` directory measures them.
 
 ## Module map
 
-100 modules.
+101 modules.
 
 | Module | Lines | Purpose |
 | --- | --- | --- |
@@ -89,7 +89,8 @@ likely to cost something. The `benches/` directory measures them.
 | `de.rs` | 1306 | YAML Deserialization. |
 | `diagnostic.rs` | 447 | Framework-neutral structured diagnostics and optional `miette` bridges. |
 | `doc_boundary.rs` | 360 | Workspace-private `---` document-boundary scanner. |
-| `document.rs` | 518 | Multi-document YAML loading. |
+| `document/typed.rs` | 78 | Typed multi-document loading behind `load_all_as`. |
+| `document.rs` | 490 | Multi-document YAML loading. |
 | `error.rs` | 2279 | Error handling types. |
 | `figment.rs` | 241 | [`figment`] provider for noyalib YAML. |
 | `flattened.rs` | 165 | `Flattened<T>` — capture the underlying [`Value`] alongside the |
@@ -105,7 +106,7 @@ likely to cost something. The `benches/` directory measures them.
 | `parser/events.rs` | 877 | YAML 1.2 event-based parser. |
 | `parser/loader.rs` | 2538 | Event-to-Value tree builder with security limits. |
 | `parser/meter.rs` | 422 | The stateful half of the budgets: one meter every loader charges. |
-| `parser/mod.rs` | 111 | Native YAML 1.2 parser. |
+| `parser/mod.rs` | 110 | Native YAML 1.2 parser. |
 | `parser/scanner/ascii.rs` | 85 | Word-at-a-time screen for printable ASCII, the fast path of the |
 | `parser/scanner/block_scalars.rs` | 403 | Literal and folded block scalar scanning for the YAML scanner, as a |
 | `parser/scanner/scalars.rs` | 1119 | Scalar scanning for the YAML scanner: plain, single/double-quoted |

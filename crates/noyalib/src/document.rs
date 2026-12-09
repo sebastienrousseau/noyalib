@@ -25,10 +25,13 @@ use crate::de::ParserConfig;
 use crate::error::{Error, Result};
 use crate::parser;
 use crate::prelude::*;
+#[cfg(feature = "std")]
 use crate::span_context;
 #[cfg(feature = "std")]
 use crate::span_context::SpanTree;
 use crate::value::Value;
+
+mod typed;
 #[cfg(not(feature = "std"))]
 use alloc::vec::IntoIter;
 #[cfg(feature = "std")]
@@ -270,38 +273,7 @@ where
     }
     let parse_config = parser::ParseConfig::from(config);
 
-    load_all_as_spanned(input, config, &parse_config)
-}
-
-/// Retain source context for typed document loads, including alloc-only ones.
-fn load_all_as_spanned<T>(
-    input: &str,
-    config: &ParserConfig,
-    parse_config: &parser::ParseConfig,
-) -> Result<Vec<T>>
-where
-    T: for<'de> serde_core::Deserialize<'de> + 'static,
-{
-    let mut pairs = parser::parse(input, parse_config)?;
-    let mut results = Vec::with_capacity(pairs.len());
-    let source: Arc<str> = input.into();
-    let lines = span_context::SharedLineIndex::default();
-
-    for (value, span_tree) in &mut pairs {
-        crate::de::post_process_document(value, config)?;
-        let spans = span_context::build_span_map(value, span_tree);
-        let ctx = span_context::SpanContext::with_lines(spans, source.clone(), lines.clone())
-            .with_key_texts(value, span_tree);
-        let typed: T = crate::de::from_value_spanned_with_options(
-            value,
-            ctx,
-            config.ignore_binary_tag_for_string,
-            config.plain_scalar_strings,
-        )?;
-        results.push(typed);
-    }
-
-    Ok(results)
+    typed::load_all_as(input, config, &parse_config)
 }
 
 /// Lazy iterator that yields `Result<T>` per YAML document parsed

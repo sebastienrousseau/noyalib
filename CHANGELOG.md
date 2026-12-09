@@ -45,6 +45,17 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   kind for error kind. It found the map-key bug above. Known divergences
   go in a baseline that can only shrink; it is empty.
 
+### Performance
+
+- `load_all_as::<Value>` (and `load_all_as_with_config`) skips the span
+  trees and the serde re-walk of every document, as `from_str::<Value>`
+  already did for one document. On the `k8s_multidoc` comparison
+  fixture it falls from 97–99 µs to 73.7 µs (Apple M1, rustc 1.100, two
+  alternating Criterion runs per side), which takes noyalib from about
+  10% behind yaml-rust2 to 1.21–1.25× ahead of it. Results are
+  unchanged: a new cross-path test requires the same documents, or the
+  same error, as `from_str` and `load_all` under ten configurations.
+
 ### Changed
 
 - serde, serde_core and serde_derive move from 1.0.229, which was

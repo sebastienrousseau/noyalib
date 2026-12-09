@@ -101,11 +101,10 @@ pub(crate) fn parse_exactly_one_value(input: &str, config: &ParseConfig) -> Resu
 
 /// Parse all YAML documents into `Value`s without building `SpanTree`s.
 ///
-/// Used by the ordinary no_std document loaders. Typed plain-scalar
-/// strings can opt into the span-aware sibling to retain source text. The std target uses the
-/// span-aware sibling `parse(...)` and discards span data on
-/// the `Value`-target fast path via `load_one_no_spans` instead.
-#[cfg(not(feature = "std"))]
+/// Used by `load_all_as::<Value>`'s fast path on every target (the
+/// multi-document twin of `parse_exactly_one_value`) and by the ordinary
+/// no_std document loaders. Typed plain-scalar strings can opt into the
+/// span-aware sibling `parse(...)` to retain source text.
 pub(crate) fn parse_all_values(input: &str, config: &ParseConfig) -> Result<Vec<Value>> {
     loader::load_all_no_spans(input, config)
 }

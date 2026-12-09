@@ -81,6 +81,13 @@ compare crate now builds 3.0. A same-session run on an Apple M1
 M1 ratios are higher than the M4 range above, so read them against
 each other, not against the table.
 
+The multi-document fixture (`k8s_multidoc`, `load_all_as::<Value>`
+against `YamlLoader::load_from_str`) was the one case where noyalib
+trailed: about 10% behind `yaml-rust2` on the same M1 until
+`load_all_as::<Value>` gained the span-free path `from_str::<Value>`
+already used. It now measures 73.7 µs against 91.5–92.1 µs for
+`yaml-rust2`, 1.21–1.25× ahead.
+
 Serialize: **3.00×–4.34×** over `serde_yaml_ng`. Round-trip:
 **1.83×** over `serde_yaml_ng`. The gap to `yaml-rust2` is the
 narrowest because that library doesn't carry the `Spanned<T>`
