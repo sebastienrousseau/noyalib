@@ -4,10 +4,10 @@
 //! The byte ranges a mapping entry or sequence item owns.
 
 use super::{
-    Error, QuerySegment, Removal, Result, SpanTree, Value, YAML_BLANK, collection_span_trimmed,
-    end_of_line, entry_indent_column, flow_member_range, format, is_flow_collection,
-    is_keep_chomped_block_scalar, locate_dash_at_or_across_break, locate_preceding_dash,
-    skip_line_indent, span_tree_bounds, start_of_line, strip_bom,
+    Error, Mapping, QuerySegment, Removal, Result, SpanTree, Value, YAML_BLANK,
+    collection_span_trimmed, end_of_line, entry_indent_column, flow_member_range, format,
+    is_flow_collection, is_keep_chomped_block_scalar, locate_dash_at_or_across_break,
+    locate_preceding_dash, skip_line_indent, span_tree_bounds, start_of_line, strip_bom,
 };
 
 /// The span to replace when a collection's **last** entry is removed,
@@ -121,38 +121,7 @@ pub(super) fn entry_line_span(
     // Recurse into nested mappings / sequences until the segment list
     // identifies the *parent* of the entry to remove.
     if !tail.is_empty() {
-        // The key descended through is the parent key of everything below
-        // it — which is what the sole-entry arm needs to know how deep an
-        // empty collection has to sit. A sequence item is not a key, so
-        // descending through one clears it.
-        let (child_value, child_tree, child_key) = match (head, value, span_tree) {
-            (QuerySegment::Key(k), Value::Mapping(m), SpanTree::Mapping { entries, .. }) => {
-                let pos = m
-                    .iter()
-                    .position(|(mk, _)| mk == k)
-                    .ok_or_else(|| Error::Parse(format!("path not found: missing key {k:?}")))?;
-                // Keys past the span-entry list were provided by a `<<`
-                // merge key: they exist in the loaded mapping but own no
-                // bytes here, so there is nothing to descend into.
-                let ((key_start, _), child_tree) =
-                    entries.get(pos).ok_or_else(|| merge_provided_key(k))?;
-                (
-                    m.iter().nth(pos).map(|(_, v)| v).expect("pos in range"),
-                    child_tree,
-                    Some(*key_start),
-                )
-            }
-            (QuerySegment::Index(i), Value::Sequence(seq), SpanTree::Sequence { items, .. }) => (
-                seq.get(*i).ok_or_else(|| {
-                    Error::Parse(format!("path not found: index {i} out of bounds"))
-                })?,
-                items.get(*i).ok_or_else(|| {
-                    Error::Parse(format!("path not found: index {i} out of bounds"))
-                })?,
-                None,
-            ),
-            _ => return Err(Error::Parse("path not found".into())),
-        };
+        let (child_value, child_tree, child_key) = removal_step(head, value, span_tree)?;
         return entry_line_span(child_value, child_tree, source, tail, child_key);
     }
 
@@ -162,172 +131,224 @@ pub(super) fn entry_line_span(
             QuerySegment::Key(k),
             Value::Mapping(m),
             SpanTree::Mapping {
-                start: coll_start,
-                end: coll_end,
+                start,
+                end,
                 entries,
             },
-        ) => {
+        ) => mapping_entry_removal(source, k, m, (*start, *end), entries, parent_key),
+        (
+            QuerySegment::Index(i),
+            Value::Sequence(seq),
+            SpanTree::Sequence { start, end, items },
+        ) => sequence_item_removal(source, *i, seq, (*start, *end), items, parent_key),
+        _ => Err(Error::Parse("path not found".into())),
+    }
+}
+
+/// One step of [`entry_line_span`]'s descent: the child value, its span
+/// tree, and the key it was reached through.
+///
+/// The key descended through is the parent key of everything below
+/// it — which is what the sole-entry arm needs to know how deep an
+/// empty collection has to sit. A sequence item is not a key, so
+/// descending through one clears it.
+fn removal_step<'v>(
+    head: &QuerySegment,
+    value: &'v Value,
+    span_tree: &'v SpanTree,
+) -> Result<(&'v Value, &'v SpanTree, Option<usize>)> {
+    let step = match (head, value, span_tree) {
+        (QuerySegment::Key(k), Value::Mapping(m), SpanTree::Mapping { entries, .. }) => {
             let pos = m
                 .iter()
                 .position(|(mk, _)| mk == k)
                 .ok_or_else(|| Error::Parse(format!("path not found: missing key {k:?}")))?;
-            // The loaded mapping lists merge-provided keys after the
-            // explicit ones, and the span tree holds only the explicit
-            // entries, so a position past the entry list is a key that
-            // `<<` supplied. It owns no bytes in this mapping: refuse
-            // before the sole-entry arm below, which would otherwise
-            // read a merge-only mapping as "one entry" and replace the
-            // `<<` line itself with `{}`.
-            let ((key_start, _key_end), child_tree) =
+            // Keys past the span-entry list were provided by a `<<`
+            // merge key: they exist in the loaded mapping but own no
+            // bytes here, so there is nothing to descend into.
+            let ((key_start, _), child_tree) =
                 entries.get(pos).ok_or_else(|| merge_provided_key(k))?;
-            // The sole key of a mapping that shares its line with a
-            // sequence `-` indicator (`- name: x`): the mapping's bytes
-            // are exactly the entry's own, and the item must stay, so
-            // the entry is replaced with `{}` in place instead of
-            // splicing whole lines (#336).
-            if m.len() <= 1
-                && !is_flow_collection(source, *coll_start)
-                && let Some(((key_start, _), entry_tree)) = entries.first()
-                && locate_preceding_dash(source, *key_start).is_some()
-            {
-                let (vs, rve) = span_tree_bounds(entry_tree);
-                let end = owned_value_end(source, vs, rve);
-                return Ok(Removal::SoleEntry {
-                    start: *key_start,
-                    end,
-                    empty: "{}",
-                    indent: 0,
-                });
-            }
-            // Last entry: the collection itself becomes `{}`. Deleting the
-            // bytes would leave a dangling `a:` that re-parses as null.
-            if m.len() <= 1 {
-                let (start, end, indent) =
-                    sole_entry_range(source, *coll_start, *coll_end, parent_key);
-                return Ok(Removal::SoleEntry {
-                    start,
-                    end,
-                    empty: "{}",
-                    indent,
-                });
-            }
-            // An alias value resolves *through* to its anchor, so the
-            // resolved span belongs to the anchor's bytes on some other
-            // line. The entry's own value byte is the `*name` token, whose
-            // span the alias node records; removing the entry through it
-            // deletes the reference and nothing of the anchor's. (Before
-            // the token span was recorded, the arithmetic here silently
-            // degenerated: for `a: &x 1` / `b: *x` the resolved span (6,7)
-            // sat *before* the key at 8, `owned_entry_range` produced an
-            // empty range, and the splice removed nothing while returning
-            // `Ok`. Found by the `fuzz_editors` shrink invariant.)
-            let (value_start, raw_value_end) = match child_tree {
-                SpanTree::Alias { at, .. } => *at,
-                _ => span_tree_bounds(child_tree),
-            };
-            if is_flow_collection(source, *coll_start) {
-                let member_end = owned_value_end(source, value_start, raw_value_end);
-                let (s, e) = flow_member_range(source, *key_start, member_end);
-                return Ok(Removal::FlowMember { start: s, end: e });
-            }
-            // A mapping that is a sequence item carries its first key on
-            // the `- ` indicator's line. Deleting that entry's whole line
-            // would take the indicator -- and so the item -- with it (the
-            // splice failed re-parse or the integrity check before, #336).
-            // Instead only the entry's own bytes go, through its owned
-            // range plus the following sibling's indentation, so the next
-            // key moves up beside the indicator.
-            if locate_preceding_dash(source, *key_start).is_some() {
-                let (_, end, _) = owned_entry_range(source, *key_start, value_start, raw_value_end);
-                return Ok(Removal::SpanWithinLine {
-                    start: *key_start,
-                    end: skip_line_indent(source, end),
-                });
-            }
-            let (start, end, multiline) =
-                owned_entry_range(source, *key_start, value_start, raw_value_end);
-            Ok(Removal::Line {
-                start,
-                end,
-                multiline,
-            })
+            (
+                m.iter().nth(pos).map(|(_, v)| v).expect("pos in range"),
+                child_tree,
+                Some(*key_start),
+            )
         }
-        (
-            QuerySegment::Index(i),
-            Value::Sequence(seq),
-            SpanTree::Sequence {
-                start: coll_start,
-                end: coll_end,
-                items,
-            },
-        ) => {
-            if *i >= seq.len() {
-                return Err(Error::Parse(format!(
-                    "path not found: index {i} out of bounds"
-                )));
-            }
-            if seq.len() <= 1 {
-                let (start, end, indent) =
-                    sole_entry_range(source, *coll_start, *coll_end, parent_key);
-                return Ok(Removal::SoleEntry {
-                    start,
-                    end,
-                    empty: "[]",
-                    indent,
-                });
-            }
-            let item_tree = items
+        (QuerySegment::Index(i), Value::Sequence(seq), SpanTree::Sequence { items, .. }) => (
+            seq.get(*i)
+                .ok_or_else(|| Error::Parse(format!("path not found: index {i} out of bounds")))?,
+            items
                 .get(*i)
-                .ok_or_else(|| Error::Parse(format!("path not found: index {i} out of bounds")))?;
-            // As for a mapping entry above: the item's own value byte is
-            // the `*name` token, and removing the item through it deletes
-            // the reference, never the anchor's bytes.
-            let (value_start, raw_value_end) = match item_tree {
-                SpanTree::Alias { at, .. } => *at,
-                _ => span_tree_bounds(item_tree),
-            };
-            if is_flow_collection(source, *coll_start) {
-                // No `-` indicator in flow style; the item's own span is
-                // the member.
-                let member_end = owned_value_end(source, value_start, raw_value_end);
-                let (s, e) = flow_member_range(source, value_start, member_end);
-                return Ok(Removal::FlowMember { start: s, end: e });
-            }
-            // The `-` indicator sits before the value on the same line,
-            // separated by inline whitespace. Walk backward to find it.
-            // An implicit-null item owns no bytes and its empty span sits
-            // past the line break, so the walk may cross one (#336).
-            let dash_pos = locate_preceding_dash(source, value_start)
-                .or_else(|| {
-                    (value_start == raw_value_end)
-                        .then(|| locate_dash_at_or_across_break(source, value_start))
-                        .flatten()
-                })
-                .ok_or_else(|| {
-                    Error::Parse(
-                        "remove: could not locate '-' indicator preceding sequence item".into(),
-                    )
-                })?;
-            // A sequence nested in a sequence shares its first item's
-            // line with the enclosing dash (`- - a`). As for a mapping's
-            // first key above, only the item's own bytes go (#336).
-            if locate_preceding_dash(source, dash_pos).is_some() {
-                let (_, end, _) = owned_entry_range(source, dash_pos, value_start, raw_value_end);
-                return Ok(Removal::SpanWithinLine {
-                    start: dash_pos,
-                    end: skip_line_indent(source, end),
-                });
-            }
-            let (start, end, multiline) =
-                owned_entry_range(source, dash_pos, value_start, raw_value_end);
-            Ok(Removal::Line {
-                start,
-                end,
-                multiline,
-            })
-        }
-        _ => Err(Error::Parse("path not found".into())),
+                .ok_or_else(|| Error::Parse(format!("path not found: index {i} out of bounds")))?,
+            None,
+        ),
+        _ => return Err(Error::Parse("path not found".into())),
+    };
+    Ok(step)
+}
+
+/// The removal for the mapping entry `k`, the last segment of the path.
+fn mapping_entry_removal(
+    source: &str,
+    k: &str,
+    m: &Mapping,
+    (coll_start, coll_end): (usize, usize),
+    entries: &[((usize, usize), SpanTree)],
+    parent_key: Option<usize>,
+) -> Result<Removal> {
+    let pos = m
+        .iter()
+        .position(|(mk, _)| mk == k)
+        .ok_or_else(|| Error::Parse(format!("path not found: missing key {k:?}")))?;
+    // The loaded mapping lists merge-provided keys after the
+    // explicit ones, and the span tree holds only the explicit
+    // entries, so a position past the entry list is a key that
+    // `<<` supplied. It owns no bytes in this mapping: refuse
+    // before the sole-entry arm below, which would otherwise
+    // read a merge-only mapping as "one entry" and replace the
+    // `<<` line itself with `{}`.
+    let ((key_start, _key_end), child_tree) =
+        entries.get(pos).ok_or_else(|| merge_provided_key(k))?;
+    // The sole key of a mapping that shares its line with a
+    // sequence `-` indicator (`- name: x`): the mapping's bytes
+    // are exactly the entry's own, and the item must stay, so
+    // the entry is replaced with `{}` in place instead of
+    // splicing whole lines (#336).
+    if m.len() <= 1
+        && !is_flow_collection(source, coll_start)
+        && let Some(((key_start, _), entry_tree)) = entries.first()
+        && locate_preceding_dash(source, *key_start).is_some()
+    {
+        let (vs, rve) = span_tree_bounds(entry_tree);
+        let end = owned_value_end(source, vs, rve);
+        return Ok(Removal::SoleEntry {
+            start: *key_start,
+            end,
+            empty: "{}",
+            indent: 0,
+        });
     }
+    // Last entry: the collection itself becomes `{}`. Deleting the
+    // bytes would leave a dangling `a:` that re-parses as null.
+    if m.len() <= 1 {
+        let (start, end, indent) = sole_entry_range(source, coll_start, coll_end, parent_key);
+        return Ok(Removal::SoleEntry {
+            start,
+            end,
+            empty: "{}",
+            indent,
+        });
+    }
+    // An alias value resolves *through* to its anchor, so the
+    // resolved span belongs to the anchor's bytes on some other
+    // line. The entry's own value byte is the `*name` token, whose
+    // span the alias node records; removing the entry through it
+    // deletes the reference and nothing of the anchor's. (Before
+    // the token span was recorded, the arithmetic here silently
+    // degenerated: for `a: &x 1` / `b: *x` the resolved span (6,7)
+    // sat *before* the key at 8, `owned_entry_range` produced an
+    // empty range, and the splice removed nothing while returning
+    // `Ok`. Found by the `fuzz_editors` shrink invariant.)
+    let (value_start, raw_value_end) = match child_tree {
+        SpanTree::Alias { at, .. } => *at,
+        _ => span_tree_bounds(child_tree),
+    };
+    if is_flow_collection(source, coll_start) {
+        let member_end = owned_value_end(source, value_start, raw_value_end);
+        let (s, e) = flow_member_range(source, *key_start, member_end);
+        return Ok(Removal::FlowMember { start: s, end: e });
+    }
+    // A mapping that is a sequence item carries its first key on
+    // the `- ` indicator's line. Deleting that entry's whole line
+    // would take the indicator -- and so the item -- with it (the
+    // splice failed re-parse or the integrity check before, #336).
+    // Instead only the entry's own bytes go, through its owned
+    // range plus the following sibling's indentation, so the next
+    // key moves up beside the indicator.
+    if locate_preceding_dash(source, *key_start).is_some() {
+        let (_, end, _) = owned_entry_range(source, *key_start, value_start, raw_value_end);
+        return Ok(Removal::SpanWithinLine {
+            start: *key_start,
+            end: skip_line_indent(source, end),
+        });
+    }
+    let (start, end, multiline) = owned_entry_range(source, *key_start, value_start, raw_value_end);
+    Ok(Removal::Line {
+        start,
+        end,
+        multiline,
+    })
+}
+
+/// The removal for sequence item `i`, the last segment of the path.
+fn sequence_item_removal(
+    source: &str,
+    i: usize,
+    seq: &[Value],
+    (coll_start, coll_end): (usize, usize),
+    items: &[SpanTree],
+    parent_key: Option<usize>,
+) -> Result<Removal> {
+    if i >= seq.len() {
+        return Err(Error::Parse(format!(
+            "path not found: index {i} out of bounds"
+        )));
+    }
+    if seq.len() <= 1 {
+        let (start, end, indent) = sole_entry_range(source, coll_start, coll_end, parent_key);
+        return Ok(Removal::SoleEntry {
+            start,
+            end,
+            empty: "[]",
+            indent,
+        });
+    }
+    let item_tree = items
+        .get(i)
+        .ok_or_else(|| Error::Parse(format!("path not found: index {i} out of bounds")))?;
+    // As for a mapping entry above: the item's own value byte is
+    // the `*name` token, and removing the item through it deletes
+    // the reference, never the anchor's bytes.
+    let (value_start, raw_value_end) = match item_tree {
+        SpanTree::Alias { at, .. } => *at,
+        _ => span_tree_bounds(item_tree),
+    };
+    if is_flow_collection(source, coll_start) {
+        // No `-` indicator in flow style; the item's own span is
+        // the member.
+        let member_end = owned_value_end(source, value_start, raw_value_end);
+        let (s, e) = flow_member_range(source, value_start, member_end);
+        return Ok(Removal::FlowMember { start: s, end: e });
+    }
+    // The `-` indicator sits before the value on the same line,
+    // separated by inline whitespace. Walk backward to find it.
+    // An implicit-null item owns no bytes and its empty span sits
+    // past the line break, so the walk may cross one (#336).
+    let dash_pos = locate_preceding_dash(source, value_start)
+        .or_else(|| {
+            (value_start == raw_value_end)
+                .then(|| locate_dash_at_or_across_break(source, value_start))
+                .flatten()
+        })
+        .ok_or_else(|| {
+            Error::Parse("remove: could not locate '-' indicator preceding sequence item".into())
+        })?;
+    // A sequence nested in a sequence shares its first item's
+    // line with the enclosing dash (`- - a`). As for a mapping's
+    // first key above, only the item's own bytes go (#336).
+    if locate_preceding_dash(source, dash_pos).is_some() {
+        let (_, end, _) = owned_entry_range(source, dash_pos, value_start, raw_value_end);
+        return Ok(Removal::SpanWithinLine {
+            start: dash_pos,
+            end: skip_line_indent(source, end),
+        });
+    }
+    let (start, end, multiline) = owned_entry_range(source, dash_pos, value_start, raw_value_end);
+    Ok(Removal::Line {
+        start,
+        end,
+        multiline,
+    })
 }
 
 /// The whole-line source range an entry owns, plus whether that range

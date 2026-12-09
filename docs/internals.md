@@ -22,16 +22,16 @@ likely to cost something. The `benches/` directory measures them.
 | --- | --- | --- |
 | 312 | `src/parser/scanner/scalars.rs` | `scan_double_quoted_scalar` |
 | 255 | `src/cst/document/insert_entry.rs` | `insert_entry_value` |
-| 228 | `src/cst/document/entry_spans.rs` | `entry_line_span` |
 | 218 | `src/parser/loader.rs` | `push_node` |
 | 175 | `src/parser/loader.rs` | `process_event` |
 | 171 | `src/parser/loader.rs` | `push_value` |
 | 169 | `src/parser/scanner.rs` | `fetch_tag` |
-| 132 | `src/cst/document/set_value.rs` | `set_value` |
 | 122 | `src/cst/document/set_value.rs` | `replace_collection_value` |
 | 118 | `src/parser/scanner/scalars.rs` | `scan_single_quoted_scalar` |
 | 113 | `src/parser/loader.rs` | `process_event` |
-| 106 | `src/cst/document/shape_oracle.rs` | `guarded_insert` |
+| 105 | `src/recovery.rs` | `parse_lenient_with` |
+| 98 | `src/cst/document/rename.rs` | `rename_target` |
+| 95 | `src/parser/scanner.rs` | `fetch_next_token` |
 
 ## Module map
 
@@ -52,31 +52,31 @@ likely to cost something. The `benches/` directory measures them.
 | `cst/coerce.rs` | 231 | Lossless schema-driven type coercion on the CST path. |
 | `cst/document/absorb_emptied_line_tests.rs` | 129 | Direct unit coverage for @zoosky's #294 helper. |
 | `cst/document/edit.rs` | 262 | Atomic source splicing and local green-tree repair. |
-| `cst/document/entry_spans.rs` | 472 | The byte ranges a mapping entry or sequence item owns. |
+| `cst/document/entry_spans.rs` | 493 | The byte ranges a mapping entry or sequence item owns. |
 | `cst/document/grow.rs` | 342 | Growing a scalar into a collection and parent-creating writes. |
 | `cst/document/insert.rs` | 353 | Inserting a mapping entry. |
 | `cst/document/insert_entry.rs` | 322 | Inserting a mapping entry from a typed value. |
 | `cst/document/insert_value.rs` | 436 | Appending and inserting typed values. |
-| `cst/document/key_sites.rs` | 485 | Key spellings, renames and the expected value after an edit. |
+| `cst/document/key_sites.rs` | 371 | Key spellings, renames and the expected value after an edit. |
 | `cst/document/layout.rs` | 479 | Indentation, line breaks and the document's dominant styles. |
 | `cst/document/parse.rs` | 473 | Parsing entry points and the source-span helpers they share. |
 | `cst/document/path.rs` | 411 | Green-tree path resolution without typed-cache materialization. |
 | `cst/document/push.rs` | 189 | Appending to a sequence and reading the document's style. |
 | `cst/document/read.rs` | 240 | Reading a document: its source, value, spans and lookups. |
 | `cst/document/remove.rs` | 192 | Removing an entry or item. |
-| `cst/document/rename.rs` | 291 | Renaming a mapping key. |
-| `cst/document/reorder.rs` | 290 | Swapping and moving sequence items. |
+| `cst/document/rename.rs` | 480 | Renaming a mapping key. |
+| `cst/document/reorder.rs` | 314 | Swapping and moving sequence items. |
 | `cst/document/respell_breaks_tests.rs` | 54 | `respell_breaks` re-spells a *replacement's* breaks; |
 | `cst/document/rollback_invariant_tests.rs` | 307 | What happens when an edit fails halfway. |
-| `cst/document/scalar_style.rs` | 331 | Formatting a scalar for an edit site: plain, quoted or block. |
+| `cst/document/scalar_style.rs` | 338 | Formatting a scalar for an edit site: plain, quoted or block. |
 | `cst/document/set.rs` | 205 | Replacing the value at a path. |
-| `cst/document/set_value.rs` | 402 | Replacing a value with a typed scalar or collection. |
-| `cst/document/shape_oracle.rs` | 475 | The shape oracle that guards inserts, and its path helpers. |
+| `cst/document/set_value.rs` | 412 | Replacing a value with a typed scalar or collection. |
+| `cst/document/shape_oracle.rs` | 488 | The shape oracle that guards inserts, and its path helpers. |
 | `cst/document/site.rs` | 472 | The scalar style an edit site calls for. |
 | `cst/document/spans.rs` | 419 | Resolving a query path to the source span it occupies. |
 | `cst/document/transaction.rs` | 152 | Atomic batches of byte-range CST edits. |
 | `cst/document/validation.rs` | 87 | Typed-cache validation and atomic document-state replacement. |
-| `cst/document.rs` | 320 | Public `Document` handle and parse / mutation entry points. |
+| `cst/document.rs` | 321 | Public `Document` handle and parse / mutation entry points. |
 | `cst/emit.rs` | 463 | Auto-formatting for values spliced by the CST insertion mutators. |
 | `cst/entry.rs` | 671 | Path-shaped mutable handle to a CST node — the `Entry` "pro" |
 | `cst/format.rs` | 639 | Formatter for YAML CST. |

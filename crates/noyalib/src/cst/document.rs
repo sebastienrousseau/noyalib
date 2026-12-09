@@ -45,9 +45,9 @@ mod validation;
 
 use entry_spans::{MERGE_KEY_SPELLING, entry_line_span, split_line_terminator};
 use key_sites::{
-    anchored_content_span, decode_key_token, entry_key_site, expected_after_insert_entry,
-    expected_after_rename, expected_after_swap, first_non_printable, format_key_for_site,
-    item_child_path, parse_rename_path, sequence_len_at, token_at_with_parent,
+    anchored_content_span, decode_key_token, expected_after_insert_entry, expected_after_rename,
+    expected_after_swap, first_non_printable, format_key_for_site, item_child_path,
+    parse_rename_path, sequence_len_at, token_at_with_parent,
 };
 use layout::{
     anchor_line_end, column_of_key_at, column_of_preceding_dash, detect_dominant_flow_style,
@@ -63,6 +63,7 @@ use parse::{
 pub use parse::{
     parse_document, parse_document_with_config, parse_stream, parse_stream_with_config,
 };
+use rename::entry_key_site;
 pub(super) use scalar_style::{
     can_use_block_literal, format_block_literal, format_double_quoted, format_single_quoted,
     is_plain_safe, is_plain_safe_in_flow,

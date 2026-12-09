@@ -122,25 +122,33 @@ impl Document {
         })?;
         let segments = parse_rename_path(path)?;
 
-        // Spelling refusals that no scalar style can work around,
-        // checked before any resolution so the diagnosis names the
-        // argument rather than whatever the splice happened to break.
-        if new_key == MERGE_KEY_SPELLING {
-            return Err(Error::Parse(format!(
-                "rename_key: `{MERGE_KEY_SPELLING}` cannot be used as a key name — the loader \
-                 treats any `{MERGE_KEY_SPELLING}` key as a merge directive whatever its quote \
-                 style, so the renamed entry would not round-trip as a key"
-            )));
+        refuse_unusable_key(new_key)?;
+        let Some(target) = self.rename_target(path, &segments, new_key)? else {
+            return Ok(());
+        };
+        let replacement = rename_spelling(new_key, &target);
+        if replacement == self.source[target.start..target.end] {
+            // Spelling-identical after formatting — nothing to splice.
+            return Ok(());
         }
-        if let Some(bad) = first_non_printable(new_key) {
-            return Err(Error::Parse(format!(
-                "rename_key: the new key contains the non-printable character U+{:04X}, which \
-                 is outside YAML's printable character set — mapping keys may not carry control \
-                 characters (tab excepted)",
-                bad as u32
-            )));
-        }
+        self.splice_rename(
+            path,
+            &segments,
+            new_key,
+            (target.start, target.end),
+            &replacement,
+        )
+    }
 
+    /// The key token `rename_key` will replace, or `None` when the key
+    /// already decodes to `new_key`. Every refusal that depends on the
+    /// document's structure happens here.
+    fn rename_target(
+        &self,
+        path: &str,
+        segments: &[QuerySegment],
+        new_key: &str,
+    ) -> Result<Option<RenameTarget>> {
         // Resolve the entry's key span via the typed cache — the
         // same resolver family `remove` uses (`entry_line_span`
         // computes this key span and discards its end; here it is
@@ -149,7 +157,7 @@ impl Document {
         let (key_start, key_end) = {
             let cache = self.cache.borrow();
             let (value, span_tree) = cache.as_ref().expect("validate populated the cache");
-            entry_key_site(value, span_tree, &segments, new_key)?
+            entry_key_site(value, span_tree, segments, new_key)?
         };
         if key_start == key_end {
             // The loader records a zero-width key span for keys that
@@ -188,7 +196,7 @@ impl Document {
         if let Some(current) = decode_key_token(&self.source[tok_start..tok_end], token_kind)
             && current == new_key
         {
-            return Ok(());
+            return Ok(None);
         }
 
         // Both block-mapping entries and flow-mapping entries are
@@ -226,39 +234,38 @@ impl Document {
                  to give each site its own copy, then rename"
             )));
         }
+        Ok(Some(RenameTarget {
+            token_kind,
+            parent_kind,
+            start: tok_start,
+            end: tok_end,
+        }))
+    }
 
-        // Spell the new key, style-matched to the token it replaces
-        // (plain stays plain when the plain spelling re-parses to
-        // `new_key`, quoted stays quoted in the same style). In flow
-        // context `,` `[` `]` `{` `}` are structural anywhere in a
-        // plain scalar, so a plain spelling unsafe there is quoted.
-        let replacement = format_key_for_site(new_key, token_kind);
-        let replacement = if parent_kind == SyntaxKind::FlowMapping
-            && !replacement.starts_with(['"', '\''])
-            && !is_plain_safe_in_flow(&replacement)
-        {
-            format_double_quoted(new_key)
-        } else {
-            replacement
-        };
-        if replacement == self.source[tok_start..tok_end] {
-            // Spelling-identical after formatting — nothing to splice.
-            return Ok(());
-        }
-
+    /// Splice `replacement` over the key token at `start..end`, then
+    /// require the document to re-parse to the old value with exactly
+    /// this key renamed. Any failure restores the document.
+    fn splice_rename(
+        &mut self,
+        path: &str,
+        segments: &[QuerySegment],
+        new_key: &str,
+        (start, end): (usize, usize),
+        replacement: &str,
+    ) -> Result<()> {
         // Snapshot for rollback, and the integrity oracle: the old
         // typed value with exactly this one key renamed in place.
         let snapshot = self.clone();
         let expected = {
             let cache = self.cache.borrow();
             let (value, _) = cache.as_ref().expect("validate populated the cache");
-            expected_after_rename(value, &segments, new_key)?
+            expected_after_rename(value, segments, new_key)?
         };
 
         // Post-splice guards. Every failure below is reported in
         // `rename_key`'s own terms — a raw loader error would say
         // nothing about the path, the new key, or the rollback.
-        if let Err(e) = self.replace_span(tok_start, tok_end, &replacement) {
+        if let Err(e) = self.replace_span(start, end, replacement) {
             *self = snapshot;
             return Err(Error::Parse(format!(
                 "rename_key: renaming `{path}` to `{new_key}` could not be spliced ({e}); \
@@ -288,4 +295,186 @@ impl Document {
         }
         Ok(())
     }
+}
+
+/// The key token a rename replaces, and the node that holds it.
+struct RenameTarget {
+    token_kind: SyntaxKind,
+    parent_kind: SyntaxKind,
+    start: usize,
+    end: usize,
+}
+
+/// Spelling refusals that no scalar style can work around, checked
+/// before any resolution so the diagnosis names the argument rather
+/// than whatever the splice happened to break.
+fn refuse_unusable_key(new_key: &str) -> Result<()> {
+    if new_key == MERGE_KEY_SPELLING {
+        return Err(Error::Parse(format!(
+            "rename_key: `{MERGE_KEY_SPELLING}` cannot be used as a key name — the loader \
+             treats any `{MERGE_KEY_SPELLING}` key as a merge directive whatever its quote \
+             style, so the renamed entry would not round-trip as a key"
+        )));
+    }
+    if let Some(bad) = first_non_printable(new_key) {
+        return Err(Error::Parse(format!(
+            "rename_key: the new key contains the non-printable character U+{:04X}, which \
+             is outside YAML's printable character set — mapping keys may not carry control \
+             characters (tab excepted)",
+            bad as u32
+        )));
+    }
+    Ok(())
+}
+
+/// The new key's spelling, style-matched to the token it replaces
+/// (plain stays plain when the plain spelling re-parses to `new_key`,
+/// quoted stays quoted in the same style). In flow context `,` `[` `]`
+/// `{` `}` are structural anywhere in a plain scalar, so a plain
+/// spelling unsafe there is quoted.
+fn rename_spelling(new_key: &str, target: &RenameTarget) -> String {
+    let replacement = format_key_for_site(new_key, target.token_kind);
+    if target.parent_kind == SyntaxKind::FlowMapping
+        && !replacement.starts_with(['"', '\''])
+        && !is_plain_safe_in_flow(&replacement)
+    {
+        format_double_quoted(new_key)
+    } else {
+        replacement
+    }
+}
+
+/// Resolve `segments` to the byte span of the *key* token of the
+/// mapping entry it addresses, refusing renames that would collide
+/// with an existing sibling key.
+///
+/// The path addresses the entry the same way `set` / `remove` do —
+/// it points at the entry's value; the returned span is the entry's
+/// key. Mirrors [`entry_line_span`](super::entry_spans::entry_line_span)'s recursion but keeps the key
+/// span that resolver discards.
+pub(super) fn entry_key_site(
+    value: &Value,
+    span_tree: &SpanTree,
+    segments: &[QuerySegment],
+    new_key: &str,
+) -> Result<(usize, usize)> {
+    // An alias site substitutes the anchor's (value, tree) — the
+    // same unwrapping `resolve_span` does for reads. A *write* here
+    // would splice the anchor's bytes, which belong to a different
+    // entry, so refuse with that diagnosis rather than letting the
+    // wrapper fall through to the catch-all "path not found".
+    if matches!(span_tree, SpanTree::Alias { .. }) {
+        return Err(Error::Parse(
+            "rename_key: the path addresses alias-expanded content — an `*name` site reflects \
+             the anchor's entries and owns no key bytes of its own; rename the corresponding \
+             entry at the anchor's own definition instead"
+                .into(),
+        ));
+    }
+
+    let (head, tail) = segments.split_first().ok_or_else(|| {
+        Error::Parse("rename_key requires a non-empty path addressing a mapping entry".into())
+    })?;
+
+    // Recurse into nested mappings / sequences until the segment
+    // list identifies the entry whose key is being renamed.
+    if !tail.is_empty() {
+        let (child_value, child_tree) = rename_step(head, value, span_tree)?;
+        return entry_key_site(child_value, child_tree, tail, new_key);
+    }
+
+    // Final segment — locate this entry's key span in the parent
+    // mapping and refuse a rename that would duplicate a sibling.
+    match (head, value, span_tree) {
+        (QuerySegment::Key(k), Value::Mapping(m), SpanTree::Mapping { entries, .. }) => {
+            mapping_key_span(k, m, entries, new_key)
+        }
+        (QuerySegment::Index(_), _, _) => Err(Error::Parse(
+            "rename_key: path must address a mapping entry, not a sequence item".into(),
+        )),
+        _ => Err(Error::Parse("path not found".into())),
+    }
+}
+
+/// One step of [`entry_key_site`]'s descent: the child value and its
+/// span tree.
+fn rename_step<'v>(
+    head: &QuerySegment,
+    value: &'v Value,
+    span_tree: &'v SpanTree,
+) -> Result<(&'v Value, &'v SpanTree)> {
+    let step = match (head, value, span_tree) {
+        (QuerySegment::Key(k), Value::Mapping(m), SpanTree::Mapping { entries, .. }) => {
+            let pos = m
+                .iter()
+                .position(|(mk, _)| mk == k)
+                .ok_or_else(|| Error::Parse(format!("path not found: missing key {k:?}")))?;
+            let (_, child_tree) = entries.get(pos).ok_or_else(|| {
+                // Keys past the span-entry list were introduced
+                // by a `<<` merge key — they have no source
+                // entry of their own in this mapping. Spelled
+                // exactly as the final-segment arm spells it: an
+                // intermediate segment is the same condition.
+                Error::Parse(format!(
+                    "rename_key: key {k:?} was produced by a `<<` merge key and has \
+                     no entry of its own to rename in this mapping"
+                ))
+            })?;
+            (
+                m.iter().nth(pos).map(|(_, v)| v).expect("pos in range"),
+                child_tree,
+            )
+        }
+        (QuerySegment::Index(i), Value::Sequence(seq), SpanTree::Sequence { items, .. }) => (
+            seq.get(*i)
+                .ok_or_else(|| Error::Parse(format!("path not found: index {i} out of bounds")))?,
+            items
+                .get(*i)
+                .ok_or_else(|| Error::Parse(format!("path not found: index {i} out of bounds")))?,
+        ),
+        _ => return Err(Error::Parse("path not found".into())),
+    };
+    Ok(step)
+}
+
+/// The source span of key `k` in `m`, refusing a rename to a name that
+/// a sibling or a `<<` merge already provides.
+fn mapping_key_span(
+    k: &str,
+    m: &Mapping,
+    entries: &[((usize, usize), SpanTree)],
+    new_key: &str,
+) -> Result<(usize, usize)> {
+    let pos = m
+        .iter()
+        .position(|(mk, _)| mk == k)
+        .ok_or_else(|| Error::Parse(format!("path not found: missing key {k:?}")))?;
+    if k != new_key && m.contains_key(new_key) {
+        // A key beyond the span-entry list came from a `<<`
+        // merge: the mapping has no entry of its own by that
+        // name, so the result would not be a duplicate — it
+        // would be an explicit key *overriding* the merged
+        // value. Still refused, but not for that reason.
+        let merge_provided = m
+            .get_index_of(new_key)
+            .is_some_and(|idx| idx >= entries.len());
+        if merge_provided {
+            return Err(Error::Parse(format!(
+                "rename_key: {new_key:?} is provided by a `<<` merge key in this \
+                 mapping — renaming {k:?} to it would create an explicit entry that \
+                 overrides the merged value instead of renaming in place"
+            )));
+        }
+        return Err(Error::Parse(format!(
+            "rename_key: the mapping already has an entry named {new_key:?} — \
+             renaming {k:?} would create a duplicate key"
+        )));
+    }
+    let (key_span, _) = entries.get(pos).ok_or_else(|| {
+        Error::Parse(format!(
+            "rename_key: key {k:?} was produced by a `<<` merge key and has \
+             no entry of its own to rename in this mapping"
+        ))
+    })?;
+    Ok(*key_span)
 }

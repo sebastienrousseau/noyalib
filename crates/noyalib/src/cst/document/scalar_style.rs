@@ -139,23 +139,38 @@ pub(in crate::cst) fn is_plain_safe_in_flow(s: &str) -> bool {
 /// triggering a structural indicator. Conservative — when in doubt,
 /// the caller falls back to a quoted style.
 pub(in crate::cst) fn is_plain_safe(s: &str) -> bool {
-    if s.is_empty() {
+    let bytes = s.as_bytes();
+    let (Some(&first), Some(&last)) = (bytes.first(), bytes.last()) else {
         return false;
-    }
-    // NEL/LS/PS read back as line breaks; only double-quoted escapes
-    // carry them (#335). A `\r` is caught by the control-byte loop.
-    // The rest of the C1 block and the non-characters are outside
-    // `c-printable` and need a double-quoted hex escape (#379).
-    if s.chars().any(|c| {
+    };
+    // A scalar starting with `...` at column 0 reads as the
+    // document-end marker (`-`-leading strings are caught by the
+    // first-byte check; `...` needs its own).
+    !needs_escape(s)
+        && !is_reserved_scalar(s)
+        && !looks_like_number(s)
+        && !s.starts_with("...")
+        && !is_plain_indicator(first)
+        && !is_bad_plain_end(last)
+        && !breaks_plain_scalar(bytes)
+}
+
+/// NEL/LS/PS read back as line breaks; only double-quoted escapes
+/// carry them (#335). A `\r` is caught by [`breaks_plain_scalar`].
+/// The rest of the C1 block and the non-characters are outside
+/// `c-printable` and need a double-quoted hex escape (#379).
+fn needs_escape(s: &str) -> bool {
+    s.chars().any(|c| {
         matches!(
             c,
             '\u{2028}' | '\u{2029}' | '\u{feff}' | '\u{fffe}' | '\u{ffff}'
         ) || ('\u{80}'..='\u{9f}').contains(&c)
-    }) {
-        return false;
-    }
-    // Reserved scalars that resolve to non-string types.
-    if matches!(
+    })
+}
+
+/// Reserved scalars that resolve to non-string types.
+fn is_reserved_scalar(s: &str) -> bool {
+    matches!(
         s,
         "null"
             | "Null"
@@ -179,22 +194,13 @@ pub(in crate::cst) fn is_plain_safe(s: &str) -> bool {
             | "off"
             | "Off"
             | "OFF"
-    ) {
-        return false;
-    }
-    if looks_like_number(s) {
-        return false;
-    }
-    // A scalar starting with `...` at column 0 reads as the
-    // document-end marker (`-`-leading strings are caught by the
-    // first-byte check below; `...` needs its own).
-    if s.starts_with("...") {
-        return false;
-    }
-    let bytes = s.as_bytes();
-    // Cannot start with structural / flow / quote indicators.
-    let first = bytes[0];
-    if matches!(
+    )
+}
+
+/// A plain scalar cannot start with a structural, flow or quote
+/// indicator, or with white space.
+const fn is_plain_indicator(first: u8) -> bool {
+    matches!(
         first,
         b'-' | b'?'
             | b':'
@@ -216,40 +222,41 @@ pub(in crate::cst) fn is_plain_safe(s: &str) -> bool {
             | b'`'
             | b' '
             | b'\t'
-    ) {
-        return false;
-    }
-    // Cannot end with whitespace.
-    if matches!(*bytes.last().unwrap(), b' ' | b'\t') {
-        return false;
-    }
-    // Cannot end with `:`. The loop below rejects `": "`, but a colon at
-    // the very end has no following byte to catch it there — and in
-    // block context a trailing colon reads as a mapping indicator, so
-    //
-    //     a: a:
-    //
-    // does not parse. Found by the `set_value` round-trip property
-    // test, which proptest minimised to `"a:"`.
-    if *bytes.last().unwrap() == b':' {
-        return false;
-    }
-    // Disallow line breaks and control characters; disallow `: ` and
-    // ` #` which terminate plain scalars in block context.
+    )
+}
+
+/// A plain scalar cannot end with white space, or with `:`. A colon
+/// at the very end has no following byte for [`breaks_plain_scalar`]
+/// to catch, and in block context a trailing colon reads as a mapping
+/// indicator, so
+///
+/// ```text
+/// a: a:
+/// ```
+///
+/// does not parse. Found by the `set_value` round-trip property test,
+/// which proptest minimised to `"a:"`.
+const fn is_bad_plain_end(last: u8) -> bool {
+    matches!(last, b' ' | b'\t' | b':')
+}
+
+/// Line breaks and control characters, and the `: ` and ` #` pairs
+/// that terminate plain scalars in block context.
+fn breaks_plain_scalar(bytes: &[u8]) -> bool {
     let mut prev: u8 = 0;
     for &b in bytes {
         if b < 0x20 || b == 0x7F {
-            return false;
+            return true;
         }
         if b == b' ' && prev == b':' {
-            return false;
+            return true;
         }
         if b == b'#' && prev == b' ' {
-            return false;
+            return true;
         }
         prev = b;
     }
-    true
+    false
 }
 
 pub(super) fn looks_like_number(s: &str) -> bool {

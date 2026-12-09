@@ -4,9 +4,9 @@
 //! Key spellings, renames and the expected value after an edit.
 
 use super::{
-    Cow, Error, GreenChild, GreenNode, Mapping, ParseConfig, QuerySegment, Result, SpanTree,
-    String, SyntaxKind, ToOwned as _, Value, Vec, decode_single_quoted, format,
-    format_double_quoted, format_single_quoted, is_plain_safe, parse_query_path, path_value_mut,
+    Cow, Error, GreenChild, GreenNode, Mapping, ParseConfig, QuerySegment, Result, String,
+    SyntaxKind, ToOwned as _, Value, Vec, decode_single_quoted, format, format_double_quoted,
+    format_single_quoted, is_plain_safe, parse_query_path, path_value_mut,
 };
 
 /// Parse `path` for [`Document::rename_key`](super::Document::rename_key) with a stricter bracket
@@ -160,120 +160,6 @@ pub(super) fn anchored_content_span(
         pos += len;
     }
     None
-}
-
-/// Resolve `segments` to the byte span of the *key* token of the
-/// mapping entry it addresses, refusing renames that would collide
-/// with an existing sibling key.
-///
-/// The path addresses the entry the same way `set` / `remove` do —
-/// it points at the entry's value; the returned span is the entry's
-/// key. Mirrors [`entry_line_span`](super::entry_spans::entry_line_span)'s recursion but keeps the key
-/// span that resolver discards.
-pub(super) fn entry_key_site(
-    value: &Value,
-    span_tree: &SpanTree,
-    segments: &[QuerySegment],
-    new_key: &str,
-) -> Result<(usize, usize)> {
-    // An alias site substitutes the anchor's (value, tree) — the
-    // same unwrapping `resolve_span` does for reads. A *write* here
-    // would splice the anchor's bytes, which belong to a different
-    // entry, so refuse with that diagnosis rather than letting the
-    // wrapper fall through to the catch-all "path not found".
-    if matches!(span_tree, SpanTree::Alias { .. }) {
-        return Err(Error::Parse(
-            "rename_key: the path addresses alias-expanded content — an `*name` site reflects \
-             the anchor's entries and owns no key bytes of its own; rename the corresponding \
-             entry at the anchor's own definition instead"
-                .into(),
-        ));
-    }
-
-    let (head, tail) = segments.split_first().ok_or_else(|| {
-        Error::Parse("rename_key requires a non-empty path addressing a mapping entry".into())
-    })?;
-
-    // Recurse into nested mappings / sequences until the segment
-    // list identifies the entry whose key is being renamed.
-    if !tail.is_empty() {
-        let (child_value, child_tree) = match (head, value, span_tree) {
-            (QuerySegment::Key(k), Value::Mapping(m), SpanTree::Mapping { entries, .. }) => {
-                let pos = m
-                    .iter()
-                    .position(|(mk, _)| mk == k)
-                    .ok_or_else(|| Error::Parse(format!("path not found: missing key {k:?}")))?;
-                let (_, child_tree) = entries.get(pos).ok_or_else(|| {
-                    // Keys past the span-entry list were introduced
-                    // by a `<<` merge key — they have no source
-                    // entry of their own in this mapping. Spelled
-                    // exactly as the final-segment arm spells it: an
-                    // intermediate segment is the same condition.
-                    Error::Parse(format!(
-                        "rename_key: key {k:?} was produced by a `<<` merge key and has \
-                         no entry of its own to rename in this mapping"
-                    ))
-                })?;
-                (
-                    m.iter().nth(pos).map(|(_, v)| v).expect("pos in range"),
-                    child_tree,
-                )
-            }
-            (QuerySegment::Index(i), Value::Sequence(seq), SpanTree::Sequence { items, .. }) => (
-                seq.get(*i).ok_or_else(|| {
-                    Error::Parse(format!("path not found: index {i} out of bounds"))
-                })?,
-                items.get(*i).ok_or_else(|| {
-                    Error::Parse(format!("path not found: index {i} out of bounds"))
-                })?,
-            ),
-            _ => return Err(Error::Parse("path not found".into())),
-        };
-        return entry_key_site(child_value, child_tree, tail, new_key);
-    }
-
-    // Final segment — locate this entry's key span in the parent
-    // mapping and refuse a rename that would duplicate a sibling.
-    match (head, value, span_tree) {
-        (QuerySegment::Key(k), Value::Mapping(m), SpanTree::Mapping { entries, .. }) => {
-            let pos = m
-                .iter()
-                .position(|(mk, _)| mk == k)
-                .ok_or_else(|| Error::Parse(format!("path not found: missing key {k:?}")))?;
-            if k != new_key && m.contains_key(new_key) {
-                // A key beyond the span-entry list came from a `<<`
-                // merge: the mapping has no entry of its own by that
-                // name, so the result would not be a duplicate — it
-                // would be an explicit key *overriding* the merged
-                // value. Still refused, but not for that reason.
-                let merge_provided = m
-                    .get_index_of(new_key)
-                    .is_some_and(|idx| idx >= entries.len());
-                if merge_provided {
-                    return Err(Error::Parse(format!(
-                        "rename_key: {new_key:?} is provided by a `<<` merge key in this \
-                         mapping — renaming {k:?} to it would create an explicit entry that \
-                         overrides the merged value instead of renaming in place"
-                    )));
-                }
-                return Err(Error::Parse(format!(
-                    "rename_key: the mapping already has an entry named {new_key:?} — \
-                     renaming {k:?} would create a duplicate key"
-                )));
-            }
-            let (key_span, _) = entries.get(pos).ok_or_else(|| {
-                Error::Parse(format!(
-                    "rename_key: key {k:?} was produced by a `<<` merge key and has \
-                     no entry of its own to rename in this mapping"
-                ))
-            })?;
-            Ok(*key_span)
-        }
-        (QuerySegment::Index(_), _, _) => Err(Error::Parse(
-            "rename_key: path must address a mapping entry, not a sequence item".into(),
-        )),
-        _ => Err(Error::Parse("path not found".into())),
-    }
 }
 
 /// Locate the token leaf containing byte `target` and return its
