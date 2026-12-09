@@ -54,6 +54,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   caught, 21 unviable, none missed) and after it (180 mutants: 128 caught,
   52 unviable, none missed) shows the
   existing tests still catch every viable mutant.
+
 ### Documentation
 
 - `PLAN.md` is rewritten at v0.0.65: each previous task is kept, changed
