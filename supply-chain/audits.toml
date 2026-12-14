@@ -98,6 +98,12 @@ criteria = "safe-to-deploy"
 delta = "0.61.2 -> 0.63.2"
 notes = "Reviewed by the maintainer before the v0.0.65 release."
 
+[[audits.jsonschema-regex]]
+who = "Antigravity (gemini)"
+criteria = "safe-to-deploy"
+delta = "0.63.2 -> 0.64.1"
+notes = "Reviewed the full packaged source delta (4 files): adds src/lengths.rs (SearchLengths::from_translated), a single-pass regex_syntax::hir::Visitor using saturating/checked u64 arithmetic to derive Unicode scalar length bounds for translated patterns. build = false, no dependency changes, zero unsafe blocks, no IO, network, process or environment access; unwrap/expect appear only in #[cfg(test)]. Publisher remains Dmitry Dygalo (crates.io user 82692)."
+
 [[audits.jsonschema-value]]
 who = "Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
 criteria = "safe-to-deploy"
@@ -120,6 +126,12 @@ who = "Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
 criteria = "safe-to-deploy"
 delta = "0.61.2 -> 0.63.2"
 notes = "Reviewed by the maintainer before the v0.0.65 release."
+
+[[audits.jsonschema-value]]
+who = "Antigravity (gemini)"
+criteria = "safe-to-deploy"
+delta = "0.63.2 -> 0.64.1"
+notes = "Reviewed the full packaged source delta (5 files): makes fraction optional behind arbitrary-precision, replaces the BigFraction fallback in numeric.rs and numeric_check.rs with exact modular decimal/binary remainder arithmetic (Divisor, is_multiple_of_whole, binary_parts), and widens bignum::Decimal.exponent from i64 to BigInt using modpow. build.rs unchanged, zero unsafe blocks in the delta, no IO, network, process or environment access. Publisher remains Dmitry Dygalo (crates.io user 82692)."
 
 [[audits.micromap]]
 who = "Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
@@ -151,6 +163,12 @@ delta = "0.4.0 -> 0.5.0"
 who = "Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
 criteria = "safe-to-run"
 version = "1.1.0"
+
+[[audits.rustc-hash]]
+who = "Antigravity (gemini)"
+criteria = "safe-to-deploy"
+delta = "2.1.3 -> 2.1.4"
+notes = "Reviewed the full packaged source delta (6 files): on 32-bit pointer targets FxHasher::finish XORs self.hash.rotate_left(15) ^ self.hash instead of rotating alone, extracts const FAST_WIDE_MUL in multiply_mix for architecture-independent byte-hash tests, and adds release-plz / SHA-pinned checkout workflows. build = false, zero dependencies, zero unsafe blocks, no IO, network, process or environment access. Published via github:rust-lang/rustc-hash."
 
 [[audits.serde]]
 who = "Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
@@ -572,7 +590,7 @@ end = "2027-05-09"
 
 [[trusted.fraction]]
 criteria = "safe-to-deploy"
-user-id = 3406 # Serge Latyntsev (dnsl48)
+user-id = 3406
 start = "2019-03-28"
 end = "2027-05-09"
 
