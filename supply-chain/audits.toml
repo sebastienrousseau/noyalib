@@ -59,6 +59,12 @@ criteria = "safe-to-run"
 delta = "2.2.0 -> 3.0.1"
 notes = "Used only by the unpublished noyalib-compare benchmark crate, through serde-saphyr. Scanned the packaged delta (81 files, one new source file, scalar_style.rs): no build script, the crate stays forbid(unsafe_code), no network, process, filesystem or environment access added, no dependency changes. Not a line-by-line review; safe-to-run only."
 
+[[audits.granit-parser]]
+who = "Antigravity (gemini-carbon)"
+criteria = "safe-to-run"
+delta = "3.0.1 -> 3.1.1"
+notes = "Used only by the unpublished noyalib-compare benchmark crate, through serde-saphyr. Scanned the packaged delta (18 files): drops the arraydeque dependency in favour of standard parser stack storage and adds stack document recovery tests. build = false, zero unsafe blocks added, no network, process, filesystem or environment access added. safe-to-run only."
+
 [[audits.hashbrown]]
 who = "Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
 criteria = "safe-to-deploy"
@@ -69,6 +75,30 @@ notes = "Reviewed by the maintainer before the v0.0.65 release."
 who = "Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
 criteria = "safe-to-run"
 delta = "0.11.0 -> 0.12.1"
+
+[[audits.jsonschema-graph]]
+who = "Antigravity (gemini-carbon)"
+criteria = "safe-to-deploy"
+version = "0.66.1"
+notes = "Reviewed the full packaged crate (src/lib.rs, src/memo.rs, tests/graph.rs): internal subschema and reference graph traversal extracted from jsonschema by Dmitry Dygalo (crates.io user 82692). build = false, zero unsafe blocks, no IO, network, process or environment access."
+
+[[audits.jsonschema-graph]]
+who = "Antigravity (gemini-carbon)"
+criteria = "safe-to-deploy"
+version = "0.66.1"
+notes = "Reviewed the full packaged crate (src/lib.rs, src/memo.rs, tests/graph.rs): internal subschema and reference graph traversal extracted from jsonschema by Dmitry Dygalo (crates.io user 82692). build = false, zero unsafe blocks, no IO, network, process or environment access."
+
+[[audits.jsonschema-graph]]
+who = "Antigravity (gemini-carbon)"
+criteria = "safe-to-deploy"
+version = "0.66.1"
+notes = "Reviewed the full packaged crate (src/lib.rs, src/memo.rs, tests/graph.rs): internal subschema and reference graph traversal extracted from jsonschema by Dmitry Dygalo (crates.io user 82692). build = false, zero unsafe blocks, no IO, network, process or environment access."
+
+[[audits.jsonschema-graph]]
+who = "Antigravity (gemini-carbon)"
+criteria = "safe-to-deploy"
+version = "0.66.1"
+notes = "Reviewed the full packaged crate (src/lib.rs, src/memo.rs, tests/graph.rs): internal subschema and reference graph traversal extracted from jsonschema by Dmitry Dygalo (crates.io user 82692). build = false, zero unsafe blocks, no IO, network, process or environment access."
 
 [[audits.jsonschema-regex]]
 who = "Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
@@ -104,6 +134,12 @@ criteria = "safe-to-deploy"
 delta = "0.63.2 -> 0.64.1"
 notes = "Reviewed the full packaged source delta (4 files): adds src/lengths.rs (SearchLengths::from_translated), a single-pass regex_syntax::hir::Visitor using saturating/checked u64 arithmetic to derive Unicode scalar length bounds for translated patterns. build = false, no dependency changes, zero unsafe blocks, no IO, network, process or environment access; unwrap/expect appear only in #[cfg(test)]. Publisher remains Dmitry Dygalo (crates.io user 82692)."
 
+[[audits.jsonschema-regex]]
+who = "Antigravity (gemini-carbon)"
+criteria = "safe-to-deploy"
+delta = "0.64.1 -> 0.66.1"
+notes = "Reviewed the full packaged source delta (5 files: lengths.rs, lib.rs, sequence.rs, Cargo.toml): refines translated regex scalar length bounds and sequence translation. build = false, no dependency changes, zero unsafe blocks, no IO, network, process or environment access. Publisher remains Dmitry Dygalo (crates.io user 82692)."
+
 [[audits.jsonschema-value]]
 who = "Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
 criteria = "safe-to-deploy"
@@ -132,6 +168,12 @@ who = "Antigravity (gemini)"
 criteria = "safe-to-deploy"
 delta = "0.63.2 -> 0.64.1"
 notes = "Reviewed the full packaged source delta (5 files): makes fraction optional behind arbitrary-precision, replaces the BigFraction fallback in numeric.rs and numeric_check.rs with exact modular decimal/binary remainder arithmetic (Divisor, is_multiple_of_whole, binary_parts), and widens bignum::Decimal.exponent from i64 to BigInt using modpow. build.rs unchanged, zero unsafe blocks in the delta, no IO, network, process or environment access. Publisher remains Dmitry Dygalo (crates.io user 82692)."
+
+[[audits.jsonschema-value]]
+who = "Antigravity (gemini-carbon)"
+criteria = "safe-to-deploy"
+delta = "0.64.1 -> 0.66.1"
+notes = "Reviewed the full packaged source delta (9 files): removes num-cmp and wasm32 getrandom dependencies, adds internal exact cross-type numeric comparisons in num_cmp.rs/cmp.rs/numeric.rs. Zero unsafe blocks in the delta, no IO, network, process or environment access. Publisher remains Dmitry Dygalo (crates.io user 82692)."
 
 [[audits.micromap]]
 who = "Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
@@ -203,6 +245,12 @@ who = "Claude Code (claude-opus-5-5)"
 criteria = "safe-to-run"
 delta = "2.2.0 -> 3.0.0"
 notes = "Used only by the unpublished noyalib-compare benchmark crate. Scanned the packaged delta (99 files): no build script, lib.rs and main.rs stay forbid(unsafe_code), the only new pointer use is std::ptr::eq, no network, process, filesystem or environment access added. Dependencies: granit-parser 2.2 -> 3, and two dev-dependencies (divan 5 -> 6, rstest widened to <0.30), which are not built for dependents. Not a line-by-line review; safe-to-run only."
+
+[[audits.serde-saphyr]]
+who = "Antigravity (gemini-carbon)"
+criteria = "safe-to-run"
+delta = "3.0.0 -> 3.1.0"
+notes = "Used only by the unpublished noyalib-compare benchmark crate. Scanned the packaged delta (51 files): bumps granit-parser to 3.1, updates budget/deserializer/validation helpers and regression tests. No build script, zero unsafe blocks added, no network, process, filesystem or environment access added. safe-to-run only."
 
 [[audits.serde_core]]
 who = "Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>"
