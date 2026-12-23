@@ -46,6 +46,11 @@ use crate::prelude::*;
 ///     offset += child.text_len();
 /// }
 /// ```
+// `GreenNode` is 24 bytes (`Arc<[GreenChild]>` + `u32` + `SyntaxKind`) and
+// `Token` is intentionally 8 bytes padded (5 bytes unpadded) for CST cache
+// locality without boxing `GreenNode`. Nightly `rustc` measures the unpadded
+// 5-byte `Token` payload (`24 > 3 * 5`) under `variant_size_differences`.
+#[allow(variant_size_differences)]
 #[derive(Debug, Clone)]
 pub enum GreenChild {
     /// A nested node.
