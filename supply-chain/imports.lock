@@ -9,8 +9,8 @@ user-login = "philipc"
 user-name = "Philip Craig"
 
 [[publisher.ahash]]
-version = "0.8.12"
-when = "2025-05-08"
+version = "0.8.17"
+when = "2026-12-10"
 user-id = 25353
 user-login = "tkaitchuck"
 user-name = "Tom Kaitchuck"
@@ -219,8 +219,8 @@ user-login = "sunfishcode"
 user-name = "Dan Gohman"
 
 [[publisher.fancy-regex]]
-version = "0.20.2"
-when = "2026-11-11"
+version = "0.21.0"
+when = "2026-12-03"
 user-id = 308963
 user-login = "keith-hall"
 user-name = "Keith Hall"
@@ -346,8 +346,8 @@ user-login = "fitzgen"
 user-name = "Nick Fitzgerald"
 
 [[publisher.indexmap]]
-version = "2.14.2"
-when = "2026-09-05"
+version = "2.15.0"
+when = "2026-12-12"
 user-id = 539
 user-login = "cuviper"
 user-name = "Josh Stone"
@@ -379,8 +379,8 @@ when = "2026-04-28"
 trusted-publisher = "github:wasm-bindgen/wasm-bindgen"
 
 [[publisher.jsonschema]]
-version = "0.64.1"
-when = "2026-12-02"
+version = "0.66.1"
+when = "2026-12-14"
 user-id = 82692
 user-login = "Stranger6667"
 user-name = "Dmitry Dygalo"
@@ -612,8 +612,8 @@ user-login = "dtolnay"
 user-name = "David Tolnay"
 
 [[publisher.referencing]]
-version = "0.64.1"
-when = "2026-12-02"
+version = "0.66.1"
+when = "2026-12-14"
 user-id = 82692
 user-login = "Stranger6667"
 user-name = "Dmitry Dygalo"
@@ -807,8 +807,8 @@ user-login = "dtolnay"
 user-name = "David Tolnay"
 
 [[publisher.tokio]]
-version = "1.54.1"
-when = "2026-10-21"
+version = "1.54.2"
+when = "2026-12-11"
 user-id = 6741
 user-login = "Darksonn"
 user-name = "Alice Ryhl"
@@ -1764,10 +1764,13 @@ For more detailed unsafe review notes please see https://crrev.com/c/6362797
 aggregated-from = "https://chromium.googlesource.com/chromium/src/+/main/third_party/rust/chromium_crates_io/supply-chain/audits.toml?format=TEXT"
 
 [[audits.google.audits.rand_core]]
-who = "Android Legacy"
-criteria = "safe-to-run"
+who = "Lukasz Anforowicz <lukasza@chromium.org>"
+criteria = "safe-to-deploy"
 version = "0.6.4"
-aggregated-from = "https://chromium.googlesource.com/chromiumos/third_party/rust_crates/+/refs/heads/main/cargo-vet/audits.toml?format=TEXT"
+notes = """
+For more detailed unsafe review notes please see https://crrev.com/c/6362797
+"""
+aggregated-from = "https://chromium.googlesource.com/chromium/src/+/main/third_party/rust/chromium_crates_io/supply-chain/audits.toml?format=TEXT"
 
 [[audits.google.audits.same-file]]
 who = "Android Legacy"
