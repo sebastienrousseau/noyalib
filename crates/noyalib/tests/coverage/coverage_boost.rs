@@ -327,6 +327,7 @@ fn streaming_tuple_struct() {
 }
 
 // --- deserialize_enum ---
+#[allow(variant_size_differences)]
 #[derive(Debug, serde::Deserialize, serde::Serialize, PartialEq)]
 enum Color {
     Red,
